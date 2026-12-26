@@ -137,7 +137,7 @@ pub fn client() -> reqwest::Result<Client> {
 /// A reply of the API: a JSON object whose `retcode` is 0, and its `data`.
 /// The retcode that says the sign-in is gone is its own error; any other is
 /// the server's message.
-fn data_of(value: &Value) -> Result<&Value, AuthError> {
+pub(super) fn data_of(value: &Value) -> Result<&Value, AuthError> {
     let retcode = value.get("retcode").and_then(Value::as_i64).unwrap_or(-1);
     if retcode == 0 {
         return Ok(value.get("data").unwrap_or(&Value::Null));
@@ -183,11 +183,11 @@ async fn request(
     serde_json::from_slice(&bytes).map_err(|err| AuthError::Request(format!("not JSON: {err}")))
 }
 
-fn request_error(err: reqwest::Error) -> AuthError {
+pub(super) fn request_error(err: reqwest::Error) -> AuthError {
     AuthError::Request(err.without_url().to_string())
 }
 
-fn text_of(value: Option<&Value>) -> Option<String> {
+pub(super) fn text_of(value: Option<&Value>) -> Option<String> {
     match value {
         Some(Value::String(text)) => Some(text.clone()),
         Some(Value::Number(number)) => Some(number.to_string()),
@@ -197,12 +197,12 @@ fn text_of(value: Option<&Value>) -> Option<String> {
 }
 
 /// A field as text; empty when it is missing.
-fn text(value: Option<&Value>) -> String {
+pub(super) fn text(value: Option<&Value>) -> String {
     text_of(value).unwrap_or_default()
 }
 
 /// A field as a number, as a number or as text; 0 otherwise.
-fn integer(value: Option<&Value>) -> i64 {
+pub(super) fn integer(value: Option<&Value>) -> i64 {
     match value {
         Some(Value::Number(number)) => number.as_i64().unwrap_or(0),
         Some(Value::String(text)) => text.trim().parse().unwrap_or(0),
@@ -210,7 +210,7 @@ fn integer(value: Option<&Value>) -> i64 {
     }
 }
 
-fn md5_hex(text: &str) -> String {
+pub(super) fn md5_hex(text: &str) -> String {
     Md5::digest(text.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -222,7 +222,7 @@ static RANDOMS: AtomicU64 = AtomicU64::new(0);
 
 /// Hex digits from the time, this process and a counter, hashed. The DS
 /// needs its random part to differ between requests, nothing more.
-fn random_hex(len: usize) -> String {
+pub(super) fn random_hex(len: usize) -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|passed| passed.as_nanos())
@@ -240,7 +240,7 @@ fn random_hex(len: usize) -> String {
 }
 
 /// `hash` as the 8-4-4-4-12 shape of a UUID.
-fn uuid_shape(hash: &str) -> String {
+pub(super) fn uuid_shape(hash: &str) -> String {
     format!(
         "{}-{}-{}-{}-{}",
         &hash[..8],
@@ -252,32 +252,32 @@ fn uuid_shape(hash: &str) -> String {
 }
 
 /// The device the BBS app is asked as; one per run.
-fn device_id_36() -> &'static str {
+pub(super) fn device_id_36() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| uuid_shape(&random_hex(32)))
 }
 
-fn device_id_53() -> &'static str {
+pub(super) fn device_id_53() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| random_hex(53))
 }
 
-fn lifecycle_id() -> &'static str {
+pub(super) fn lifecycle_id() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| uuid_shape(&random_hex(32)))
 }
 
-fn now() -> i64 {
+pub(super) fn now() -> i64 {
     chrono::Utc::now().timestamp()
 }
 
 /// The MD5 the DS header ends with.
-fn ds_check(salt: &str, t: i64, r: &str, body: &str, query: &str) -> String {
+pub(super) fn ds_check(salt: &str, t: i64, r: &str, body: &str, query: &str) -> String {
     md5_hex(&format!("salt={salt}&t={t}&r={r}&b={body}&q={query}"))
 }
 
 /// The DS of a request without a body to sign.
-fn ds(salt: &str) -> String {
+pub(super) fn ds(salt: &str) -> String {
     let t = now();
     let r = random_hex(6);
     let check = ds_check(salt, t, &r, "", "");
@@ -285,7 +285,7 @@ fn ds(salt: &str) -> String {
 }
 
 /// The DS of a signed body, as the passport API wants it.
-fn ds_body(salt: &str, body: &str) -> String {
+pub(super) fn ds_body(salt: &str, body: &str) -> String {
     let t = now();
     let r = random_hex(6);
     let check = ds_check(salt, t, &r, body, "");
@@ -294,7 +294,7 @@ fn ds_body(salt: &str, body: &str) -> String {
 
 /// `body` as the BBS app's encoder writes it, which is what is signed and
 /// sent: `<`, `>`, `&`, `=` and `'` as their `\u` escapes.
-fn escaped(body: &str) -> String {
+pub(super) fn escaped(body: &str) -> String {
     body.replace('<', "\\u003c")
         .replace('>', "\\u003e")
         .replace('&', "\\u0026")
@@ -331,15 +331,15 @@ pub fn parse_cookie(input: &str) -> Option<CookieParts> {
         .then_some(parts)
 }
 
-fn stoken_cookie(mid: &str, aid: &str, stoken: &str) -> String {
+pub(super) fn stoken_cookie(mid: &str, aid: &str, stoken: &str) -> String {
     format!("mid={mid};stoken={stoken};stuid={aid}")
 }
 
-fn cookie_token_cookie(mid: &str, aid: &str, cookie_token: &str) -> String {
+pub(super) fn cookie_token_cookie(mid: &str, aid: &str, cookie_token: &str) -> String {
     format!("account_id_v2={aid};account_mid_v2={mid};cookie_token_v2={cookie_token}")
 }
 
-fn passport_headers(signature: Option<String>) -> Vec<(&'static str, String)> {
+pub(super) fn passport_headers(signature: Option<String>) -> Vec<(&'static str, String)> {
     let mut headers = vec![
         ("User-Agent", UA_PASSPORT.to_owned()),
         ("Accept", "application/json".to_owned()),
@@ -360,7 +360,7 @@ fn passport_headers(signature: Option<String>) -> Vec<(&'static str, String)> {
 }
 
 /// The BBS web API's headers, with the `cookie` of a signed-in account.
-fn bbs_headers(ua: &'static str, client_type: &str, cookie: String) -> Vec<(&'static str, String)> {
+pub(super) fn bbs_headers(ua: &'static str, client_type: &str, cookie: String) -> Vec<(&'static str, String)> {
     let mut headers = vec![
         ("User-Agent", ua.to_owned()),
         ("Accept", "application/json".to_owned()),
@@ -379,7 +379,7 @@ pub async fn create_qr(client: &Client) -> Result<QrLogin, AuthError> {
     parse_qr_created(&value)
 }
 
-fn parse_qr_created(value: &Value) -> Result<QrLogin, AuthError> {
+pub(super) fn parse_qr_created(value: &Value) -> Result<QrLogin, AuthError> {
     let data = data_of(value)?;
     let qr = QrLogin {
         url: text(data.get("url")),
@@ -399,7 +399,7 @@ pub async fn query_qr(client: &Client, ticket: &str) -> Result<QrStatus, AuthErr
     parse_qr_status(&value)
 }
 
-fn parse_qr_status(value: &Value) -> Result<QrStatus, AuthError> {
+pub(super) fn parse_qr_status(value: &Value) -> Result<QrStatus, AuthError> {
     // The ticket's time ran out before the code was scanned.
     if value.get("retcode").and_then(Value::as_i64) == Some(-3501) {
         return Ok(QrStatus::Expired);
@@ -495,11 +495,11 @@ pub async fn fetch_roles(
     parse_roles(&value)
 }
 
-fn supported_region(region: &str) -> bool {
+pub(super) fn supported_region(region: &str) -> bool {
     matches!(region, "cn_gf01" | "cn_qd01")
 }
 
-fn parse_roles(value: &Value) -> Result<Vec<Role>, AuthError> {
+pub(super) fn parse_roles(value: &Value) -> Result<Vec<Role>, AuthError> {
     let data = data_of(value)?;
     let mut roles = Vec::new();
     for item in data
@@ -597,7 +597,7 @@ impl<'a> Luna<'a> {
     }
 }
 
-fn parse_sign_info(value: &Value) -> Result<SignInfo, AuthError> {
+pub(super) fn parse_sign_info(value: &Value) -> Result<SignInfo, AuthError> {
     let data = data_of(value)?;
     Ok(SignInfo {
         is_sign: data
@@ -610,7 +610,7 @@ fn parse_sign_info(value: &Value) -> Result<SignInfo, AuthError> {
     })
 }
 
-fn parse_rewards(value: &Value) -> Result<Vec<SignReward>, AuthError> {
+pub(super) fn parse_rewards(value: &Value) -> Result<Vec<SignReward>, AuthError> {
     let data = data_of(value)?;
     let mut rewards = Vec::new();
     for award in data
@@ -631,7 +631,7 @@ fn parse_rewards(value: &Value) -> Result<Vec<SignReward>, AuthError> {
     Ok(rewards)
 }
 
-fn parse_sign_in(value: &Value) -> Result<SignInOutcome, AuthError> {
+pub(super) fn parse_sign_in(value: &Value) -> Result<SignInOutcome, AuthError> {
     // Already signed today: not an error.
     if value.get("retcode").and_then(Value::as_i64) == Some(-5003) {
         return Ok(SignInOutcome::AlreadySigned);
