@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! Where the FullTrust helper, the UnlockerIsland DLL and the plugins live:
-//! the app's data folder. They are not part of Moongazer (the Island DLL and
-//! the plugins are other authors' work), so the page has the user bring them
-//! in from a folder, and this only finds and copies them.
+//! The FullTrust helper, the UnlockerIsland DLL and the plugins ship inside
+//! the executable. On start they are written to the app's data folder, where
+//! the helper and the plugins expect them; the launch code only uses those
+//! installed copies. Updates replace stale copies without asking the user.
 
 use std::fs;
 use std::io;
@@ -19,6 +19,26 @@ pub const DISPLAY_CD_DLL: &str = "DisplayCD.dll";
 /// The folder Snap.Hutao.Remastered keeps its content in, which the plugins
 /// expect their configs to sit next to them in.
 const REPOSITORY: &str = "Repository\\Snap.ContentDelivery";
+
+/// Files built into the executable, relative to [`Content::dir`].
+const BUNDLED_FILES: &[(&str, &[u8])] = &[
+    (
+        HELPER_EXE,
+        include_bytes!("../../resources/toolbox/Snap.Hutao.Remastered.FullTrust.exe"),
+    ),
+    (
+        "Snap.Hutao.Remastered.UnlockerIsland_7.3.0.dll",
+        include_bytes!("../../resources/toolbox/Snap.Hutao.Remastered.UnlockerIsland_7.3.0.dll"),
+    ),
+    (
+        "Autopickup\\Autopickup.dll",
+        include_bytes!("../../resources/toolbox/Autopickup.dll"),
+    ),
+    (
+        "DisplayCD\\DisplayCD.dll",
+        include_bytes!("../../resources/toolbox/DisplayCD.dll"),
+    ),
+];
 
 /// What the page gets about the files: where they go, and what is there.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -129,40 +149,25 @@ impl Content {
         self.at(&format!("DisplayCD\\{DISPLAY_CD_DLL}"))
     }
 
-    /// Brings the files in from `folder`, which is a Snap.Hutao.Remastered
-    /// content folder or a folder with one in it; how many files it copied.
-    pub fn import_from(&self, folder: &Path) -> io::Result<usize> {
-        let roots = [
-            folder.to_path_buf(),
-            folder.join("content_delivery"),
-            folder.join("assets").join("content_delivery"),
-        ];
-        let mut copied = 0;
-        for root in &roots {
-            for entry in fs::read_dir(root).into_iter().flatten().flatten() {
-                let path = entry.path();
-                if !path.is_file() {
-                    continue;
-                }
-                let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
-                    continue;
-                };
-                let target = match name {
-                    HELPER_EXE | AUTO_PICKUP_DLL | DISPLAY_CD_DLL => match name {
-                        AUTO_PICKUP_DLL => self.dir.join("Autopickup").join(name),
-                        DISPLAY_CD_DLL => self.dir.join("DisplayCD").join(name),
-                        _ => self.dir.join(name),
-                    },
-                    other if other.starts_with(ISLAND_PREFIX) && other.ends_with(".dll") => {
-                        self.dir.join(name)
-                    }
-                    _ => continue,
-                };
-                copy_replacing(&path, &target)?;
-                copied += 1;
+    /// Installs the bundled files and refreshes any outdated copy.
+    pub fn install_bundled(&self) -> io::Result<()> {
+        for (relative, bytes) in BUNDLED_FILES {
+            let target = self.dir.join(relative);
+            if fs::read(&target).is_ok_and(|existing| existing == *bytes) {
+                continue;
             }
+            let parent = target
+                .parent()
+                .ok_or_else(|| io::Error::other("bundled file has no parent folder"))?;
+            fs::create_dir_all(parent)?;
+            let temporary = target.with_extension("tmp");
+            fs::write(&temporary, bytes)?;
+            if target.exists() {
+                fs::remove_file(&target)?;
+            }
+            fs::rename(&temporary, &target)?;
         }
-        Ok(copied)
+        Ok(())
     }
 }
 
@@ -171,20 +176,6 @@ fn version_key(version: &str) -> Vec<u32> {
         .split('.')
         .map(|part| part.trim().parse().unwrap_or(0))
         .collect()
-}
-
-/// Copies `source` over `target` through a temporary file, so nothing ever
-/// sees half a DLL.
-fn copy_replacing(source: &Path, target: &Path) -> io::Result<()> {
-    if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let tmp = target.with_extension("tmp");
-    fs::copy(source, &tmp)?;
-    if target.exists() {
-        fs::remove_file(target)?;
-    }
-    fs::rename(&tmp, target)
 }
 
 #[cfg(test)]
@@ -204,40 +195,26 @@ mod tests {
     }
 
     #[test]
-    fn the_files_are_found_by_name_and_the_island_dll_by_version() {
+    fn the_bundled_files_are_installed_and_found() {
         let root = temp_root();
         let content = Content::new(&root);
         assert!(matches!(content.island(None), Err(IslandLookup::Missing)));
-        assert!(content.import_from(&root).unwrap() == 0);
-
-        let source = root.join("assets").join("content_delivery");
-        std::fs::create_dir_all(&source).unwrap();
-        for name in [
-            HELPER_EXE,
-            "Snap.Hutao.Remastered.UnlockerIsland_7.2.0.dll",
-            "Snap.Hutao.Remastered.UnlockerIsland_7.10.0.dll",
-            AUTO_PICKUP_DLL,
-            DISPLAY_CD_DLL,
-            " CitlaliToolbox.ico",
-        ] {
-            std::fs::write(source.join(name), b"made up").unwrap();
-        }
-        assert_eq!(content.import_from(&root).unwrap(), 5);
+        content.install_bundled().unwrap();
         let status = content.status();
         assert!(status.fulltrust && status.autopickup && status.display_cd);
-        assert_eq!(status.island_versions, ["7.2.0", "7.10.0"]);
+        assert_eq!(status.island_versions, ["7.3.0"]);
         assert_eq!(
-            content.island(Some("7.2.0")).unwrap(),
+            content.island(Some("7.3.0")).unwrap(),
             content
                 .dir
-                .join("Snap.Hutao.Remastered.UnlockerIsland_7.2.0.dll")
+                .join("Snap.Hutao.Remastered.UnlockerIsland_7.3.0.dll")
         );
-        assert!(content.island(Some("7.3.0")).is_err());
+        assert!(content.island(Some("7.2.0")).is_err());
         assert!(
             content
                 .island(None)
                 .unwrap()
-                .ends_with("Snap.Hutao.Remastered.UnlockerIsland_7.10.0.dll")
+                .ends_with("Snap.Hutao.Remastered.UnlockerIsland_7.3.0.dll")
         );
         assert!(
             content
@@ -245,8 +222,11 @@ mod tests {
                 .unwrap()
                 .ends_with("Autopickup\\Autopickup.dll")
         );
-        // Bringing the same files again replaces them.
-        assert_eq!(content.import_from(&root).unwrap(), 5);
+        // A second run keeps working and restores a file removed by hand.
+        content.install_bundled().unwrap();
+        std::fs::remove_file(content.autopickup().unwrap()).unwrap();
+        content.install_bundled().unwrap();
+        assert!(content.autopickup().is_some());
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

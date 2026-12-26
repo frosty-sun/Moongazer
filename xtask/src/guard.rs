@@ -48,6 +48,15 @@ const ASSET_DIRS: &[&str] = &[
     "assets/screenshots/",
     "apps/desktop/src-tauri/icons/",
 ];
+/// Runtime components embedded in the executable for the toolbox launch
+/// screen. They are the unmodified binaries from CitlaliToolbox's content
+/// delivery; their notices and DisplayCD's AGPL text sit beside them.
+const BUNDLED_TOOLS: &[&str] = &[
+    "apps/desktop/src-tauri/resources/toolbox/Snap.Hutao.Remastered.FullTrust.exe",
+    "apps/desktop/src-tauri/resources/toolbox/Snap.Hutao.Remastered.UnlockerIsland_7.3.0.dll",
+    "apps/desktop/src-tauri/resources/toolbox/Autopickup.dll",
+    "apps/desktop/src-tauri/resources/toolbox/DisplayCD.dll",
+];
 /// Where CJK text may appear: the Chinese README (and the English one, for the
 /// link to it) and the Chinese changelog, both the default `.md` files, the
 /// Chinese UI strings, the installer hooks' message, the game names the data
@@ -379,7 +388,10 @@ fn check_entry(path: &str, bytes: &[u8], leaks_only: bool, report: &mut Report) 
     if let Some(reason) = forbidden_path(path) {
         report.problem(path, reason);
     }
-    if bytes.len() > MAX_BYTES && !LARGE_FILE_ALLOWLIST.contains(&path) {
+    if bytes.len() > MAX_BYTES
+        && !LARGE_FILE_ALLOWLIST.contains(&path)
+        && !BUNDLED_TOOLS.contains(&path)
+    {
         report.problem(
             path,
             format!(
@@ -396,7 +408,7 @@ fn check_entry(path: &str, bytes: &[u8], leaks_only: bool, report: &mut Report) 
         }
         Decoded::Binary => {
             let is_icon = in_asset_dir && ASSET_EXTENSIONS.contains(&extension(&lower));
-            if !is_icon {
+            if !is_icon && !BUNDLED_TOOLS.contains(&path) {
                 report.problem(
                     path,
                     "binary or non-UTF-8 file; only app icons may be binary",

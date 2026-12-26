@@ -12,15 +12,15 @@ import { Segmented } from "@/components/Segmented"
 import { StatusDot } from "@/components/StatusDot"
 import { Switch } from "@/components/Switch"
 import { TabFrame } from "@/components/TabFrame"
-import { Tag } from "@/components/Tag"
-import { Tip } from "@/components/Tip"
 import { text } from "@/i18n"
 import type { DelayedProgram, LaunchConfig, LaunchSettings, Scheme } from "@/lib/backend/toolbox"
+import { cn } from "@/lib/cn"
 import { useToolboxStore } from "@/stores/toolboxStore"
 import { AutopickupTab, IslandTab, SkillCdTab } from "./EnhanceTabs"
 import { errorText } from "./errors"
-import { NumberInput, PathInput, Setting, SettingList, TextInput, Toggle } from "./fields"
-import { displayMode, ImportButton, withDisplayMode } from "./LaunchHero"
+import { NumberInput, PathInput, TextInput } from "./fields"
+import { Cell, Group, ToggleCell } from "./groups"
+import { displayMode, withDisplayMode } from "./LaunchHero"
 
 const t = text.toolbox
 const s = t.settings
@@ -37,16 +37,7 @@ export type Editor = {
   setConfig: (patch: Partial<LaunchConfig>) => void
 }
 
-/**
- * Rows that belong together, one below the other. The settings sit beside
- * the account card, so a second column would squeeze long labels and
- * controls such as the server scheme and paths.
- */
-export function Columns({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-y-3">{children}</div>
-}
-
-/** A bare switch, for a row whose control is more than the switch. */
+/** A bare switch, for a cell whose control is more than the switch. */
 export function ToggleSwitch({
   title,
   checked,
@@ -60,8 +51,8 @@ export function ToggleSwitch({
 }
 
 /**
- * Every launch setting under tabs; each change is saved at once. The content
- * the enhancements need is shown and imported here too.
+ * Every launch setting under tabs; each change is saved at once. A tab is
+ * the feature's switch, then groups of settings that belong together.
  */
 export function SettingsCard() {
   const view = useToolboxStore(st => st.view)
@@ -69,8 +60,6 @@ export function SettingsCard() {
   const loadError = useToolboxStore(st => st.loadError)
   const saving = useToolboxStore(st => st.saving)
   const saveError = useToolboxStore(st => st.saveError)
-  const contentError = useToolboxStore(st => st.contentError)
-  const content = useToolboxStore(st => st.content)
   const status = useToolboxStore(st => st.status)
   const [tab, setTab] = useState<Tab>("options")
   const title = s.title
@@ -106,12 +95,6 @@ export function SettingsCard() {
     })
   const setConfig = (patch: Partial<LaunchConfig>) => useToolboxStore.getState().change(patch)
   const editor: Editor = { draft, schemes: view.schemes, set, patch, setConfig }
-  const missing = [
-    !content?.fulltrust && t.content.fulltrust,
-    content?.islandVersions.length === 0 && t.content.island,
-    !content?.autopickup && t.content.autopickup,
-    !content?.displayCd && t.content.cd,
-  ].filter((item): item is string => typeof item === "string")
   return (
     <Panel className="gap-3">
       <CardHeader title={title}>
@@ -122,36 +105,8 @@ export function SettingsCard() {
             {saveError ? s.saveFailed : s.autoSave}
           </StatusDot>
         )}
-        {content && (
-          <Tip
-            bubbleClassName="w-[360px]"
-            content={
-              <span className="flex flex-col gap-1">
-                <span className="break-all">{t.content.dir(content.dir)}</span>
-                <span>
-                  {t.content.versions}
-                  {content.islandVersions.length > 0
-                    ? content.islandVersions.join(", ")
-                    : t.content.noVersions}
-                </span>
-                <span>{t.content.hint}</span>
-              </span>
-            }
-          >
-            <Tag tone={missing.length === 0 ? "ok" : "warn"} className="cursor-help">
-              {missing.length === 0 ? t.content.ready : t.missing(missing.join(" / "))}
-            </Tag>
-          </Tip>
-        )}
-        <ImportButton />
       </CardHeader>
-      {(saveError || contentError) && (
-        <Notice
-          tone="err"
-          title={saveError ? s.saveFailed : t.content.readFailed}
-          detail={errorText(saveError ?? contentError ?? { kind: "", message: "" })}
-        />
-      )}
+      {saveError && <Notice tone="err" title={s.saveFailed} detail={errorText(saveError)} />}
       {status && !status.elevated && (
         <Notice tone="warn" title={s.needsElevation} detail={t.needsElevation} />
       )}
@@ -190,12 +145,15 @@ export function SettingsCard() {
   )
 }
 
+/** A number field narrow enough for two of them, with their switches, in one three-column cell. */
+const SHORT_NUMBER = "w-14"
+
 function OptionsTab({ draft, schemes, set }: Editor) {
   const settings = draft.launch
   return (
-    <Columns>
-      <SettingList>
-        <Setting title={s.displayMode} hint={s.displayModeHint}>
+    <Rows>
+      <Group title={s.groups.picture} className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <Cell title={s.displayMode} hint={s.displayModeHint}>
           <Segmented
             label={s.displayMode}
             size="s"
@@ -206,66 +164,65 @@ function OptionsTab({ draft, schemes, set }: Editor) {
             }))}
             onPick={mode => set(withDisplayMode(mode))}
           />
-        </Setting>
-        <Setting title={s.width} hint={s.resolutionHint}>
-          {settings.widthEnabled && (
-            <NumberInput
-              value={settings.screenWidth}
-              label={s.width}
-              min={320}
-              max={16384}
-              unit="px"
-              onCommit={screenWidth => set({ screenWidth })}
-            />
-          )}
+        </Cell>
+        <Cell title={s.resolution} hint={s.resolutionHint}>
           <ToggleSwitch
             title={s.width}
             checked={settings.widthEnabled}
             onChange={widthEnabled => set({ widthEnabled })}
           />
-        </Setting>
-        <Setting title={s.height} hint={s.resolutionHint}>
-          {settings.heightEnabled && (
-            <NumberInput
-              value={settings.screenHeight}
-              label={s.height}
-              min={200}
-              max={16384}
-              unit="px"
-              onCommit={screenHeight => set({ screenHeight })}
-            />
-          )}
+          <NumberInput
+            value={settings.screenWidth}
+            label={s.width}
+            min={320}
+            max={16384}
+            disabled={!settings.widthEnabled}
+            className={SHORT_NUMBER}
+            onCommit={screenWidth => set({ screenWidth })}
+          />
+          <span aria-hidden className="text-[13px] text-muted">
+            ×
+          </span>
           <ToggleSwitch
             title={s.height}
             checked={settings.heightEnabled}
             onChange={heightEnabled => set({ heightEnabled })}
           />
-        </Setting>
-        <Setting title={s.monitor} hint={s.monitorHint}>
-          {settings.monitorEnabled && (
-            <NumberInput
-              value={settings.monitor}
-              label={s.monitor}
-              min={1}
-              max={64}
-              onCommit={monitor => set({ monitor })}
-            />
-          )}
+          <NumberInput
+            value={settings.screenHeight}
+            label={s.height}
+            min={200}
+            max={16384}
+            disabled={!settings.heightEnabled}
+            className={SHORT_NUMBER}
+            onCommit={screenHeight => set({ screenHeight })}
+          />
+        </Cell>
+        <Cell title={s.monitor} hint={s.monitorHint}>
           <ToggleSwitch
             title={s.monitor}
             checked={settings.monitorEnabled}
             onChange={monitorEnabled => set({ monitorEnabled })}
           />
-        </Setting>
-      </SettingList>
-      <SettingList>
-        <Setting title={s.scheme} hint={s.schemeHint}>
+          <NumberInput
+            value={settings.monitor}
+            label={s.monitor}
+            min={1}
+            max={64}
+            disabled={!settings.monitorEnabled}
+            className={SHORT_NUMBER}
+            onCommit={monitor => set({ monitor })}
+          />
+        </Cell>
+      </Group>
+      <Group title={s.groups.server} className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <Cell title={s.scheme} hint={s.schemeHint} className="min-w-0">
           <LabeledSelect
             label={s.scheme}
             size="s"
             value={settings.scheme}
             fitList
-            className="w-72 max-w-full"
+            className="w-full min-w-0"
             options={[
               { value: "", label: s.schemeKeep },
               ...schemes.map(scheme => ({
@@ -276,8 +233,13 @@ function OptionsTab({ draft, schemes, set }: Editor) {
             ]}
             onChange={scheme => set({ scheme })}
           />
-        </Setting>
-        <Setting title={s.platform} hint={s.platformHint}>
+        </Cell>
+        <Cell title={s.platform} hint={s.platformHint}>
+          <ToggleSwitch
+            title={s.platform}
+            checked={settings.platformEnabled}
+            onChange={platformEnabled => set({ platformEnabled })}
+          />
           <Segmented
             label={s.platform}
             size="s"
@@ -289,21 +251,16 @@ function OptionsTab({ draft, schemes, set }: Editor) {
             }))}
             onPick={platformType => set({ platformType })}
           />
-          <ToggleSwitch
-            title={s.platform}
-            checked={settings.platformEnabled}
-            onChange={platformEnabled => set({ platformEnabled })}
-          />
-        </Setting>
-        <Setting title={s.touch}>
+        </Cell>
+        <Cell title={s.touch}>
           <ToggleSwitch
             title={s.touch}
             checked={settings.usingTouchScreen}
             onChange={usingTouchScreen => set({ usingTouchScreen })}
           />
-        </Setting>
-      </SettingList>
-    </Columns>
+        </Cell>
+      </Group>
+    </Rows>
   )
 }
 
@@ -313,34 +270,31 @@ function LinkedTab({ draft, set }: Editor) {
   const noRole =
     account === null || !account.roles.some(role => role.gameUid === account.selectedUid)
   return (
-    <Columns>
-      <SettingList>
-        <Toggle
-          title={s.hoyolabLogin}
-          hint={s.hoyolabLoginHint}
-          checked={settings.useHoyolabAccount}
-          disabledHint={noRole ? s.hoyolabNoAccount : undefined}
-          onChange={useHoyolabAccount => set({ useHoyolabAccount })}
-        />
-      </SettingList>
-      <SettingList>
-        <Toggle
-          title={s.bettergi}
-          checked={settings.bettergiEnabled}
-          onChange={bettergiEnabled => set({ bettergiEnabled })}
-        />
-        {settings.bettergiEnabled && (
-          <Setting title={s.bettergiPath} hint={s.bettergiPathHint}>
-            <PathInput
-              value={settings.bettergiPath}
-              label={s.bettergiPath}
-              placeholder={s.programPlaceholder}
-              onCommit={bettergiPath => set({ bettergiPath })}
-            />
-          </Setting>
-        )}
-      </SettingList>
-    </Columns>
+    <Group title={s.tabs.linked} className="grid-cols-1 sm:grid-cols-2">
+      <ToggleCell
+        title={s.hoyolabLogin}
+        hint={s.hoyolabLoginHint}
+        checked={settings.useHoyolabAccount}
+        disabledHint={noRole ? s.hoyolabNoAccount : undefined}
+        onChange={useHoyolabAccount => set({ useHoyolabAccount })}
+      />
+      <ToggleCell
+        title={s.bettergi}
+        checked={settings.bettergiEnabled}
+        onChange={bettergiEnabled => set({ bettergiEnabled })}
+      />
+      {settings.bettergiEnabled && (
+        <Cell title={s.bettergiPath} hint={s.bettergiPathHint} className="sm:col-span-2">
+          <PathInput
+            value={settings.bettergiPath}
+            label={s.bettergiPath}
+            placeholder={s.programPlaceholder}
+            className="w-full"
+            onCommit={bettergiPath => set({ bettergiPath })}
+          />
+        </Cell>
+      )}
+    </Group>
   )
 }
 
@@ -348,73 +302,40 @@ function AdvancedTab({ draft, setConfig }: Editor) {
   const programs = draft.delayedPrograms
   const withPrograms = (delayedPrograms: DelayedProgram[]) => setConfig({ delayedPrograms })
   return (
-    <Columns>
-      <SettingList>
-        <Toggle
-          title={s.advanced}
-          hint={s.advancedHint}
-          checked={draft.advancedStartEnabled}
-          onChange={advancedStartEnabled => setConfig({ advancedStartEnabled })}
-        />
-        {draft.advancedStartEnabled && (
-          <Setting title={s.advancedProgram}>
-            <PathInput
-              value={draft.advancedStartProgram}
-              label={s.advancedProgram}
-              placeholder={s.programPlaceholder}
-              onCommit={advancedStartProgram => setConfig({ advancedStartProgram })}
-            />
-          </Setting>
-        )}
-      </SettingList>
-      <SettingList>
-        <Toggle
-          title={s.delayed}
-          hint={s.delayedHint}
-          checked={draft.delayedOnGameLaunch}
-          onChange={delayedOnGameLaunch => setConfig({ delayedOnGameLaunch })}
-        />
-        {draft.delayedOnGameLaunch &&
-          programs.map((program, index) => (
-            <Setting
+    <Group title={s.tabs.advanced} className="grid-cols-1 sm:grid-cols-2">
+      <ToggleCell
+        title={s.advanced}
+        hint={s.advancedHint}
+        checked={draft.advancedStartEnabled}
+        onChange={advancedStartEnabled => setConfig({ advancedStartEnabled })}
+      />
+      <ToggleCell
+        title={s.delayed}
+        hint={s.delayedHint}
+        checked={draft.delayedOnGameLaunch}
+        onChange={delayedOnGameLaunch => setConfig({ delayedOnGameLaunch })}
+      />
+      {draft.advancedStartEnabled && (
+        <Cell title={s.advancedProgram} className="sm:col-span-2">
+          <PathInput
+            value={draft.advancedStartProgram}
+            label={s.advancedProgram}
+            placeholder={s.programPlaceholder}
+            className="w-full"
+            onCommit={advancedStartProgram => setConfig({ advancedStartProgram })}
+          />
+        </Cell>
+      )}
+      {draft.delayedOnGameLaunch && (
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          {programs.map((program, index) => (
+            <ProgramRow
               key={`${program.path}|${program.name}`}
-              title={program.name || s.newProgram}
-              className="flex-wrap"
-            >
-              <TextInput
-                value={program.name}
-                label={s.delayName}
-                placeholder={s.newProgram}
-                onCommit={name => withPrograms(replace(programs, index, { ...program, name }))}
-              />
-              <PathInput
-                value={program.path}
-                label={s.delayPath}
-                placeholder={s.programPlaceholder}
-                onCommit={path => withPrograms(replace(programs, index, { ...program, path }))}
-              />
-              <NumberInput
-                value={program.delaySeconds}
-                label={s.delaySeconds}
-                min={0}
-                max={86400}
-                unit="s"
-                onCommit={delaySeconds =>
-                  withPrograms(replace(programs, index, { ...program, delaySeconds }))
-                }
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="btn-s"
-                aria-label={s.removeProgram}
-                onPress={() => withPrograms(programs.filter((_, i) => i !== index))}
-              >
-                <X aria-hidden className="size-4" />
-              </Button>
-            </Setting>
+              program={program}
+              onChange={next => withPrograms(replace(programs, index, next))}
+              onRemove={() => withPrograms(programs.filter((_, i) => i !== index))}
+            />
           ))}
-        {draft.delayedOnGameLaunch && (
           <div>
             <Button
               variant="ghost"
@@ -426,12 +347,63 @@ function AdvancedTab({ draft, setConfig }: Editor) {
               {s.addProgram}
             </Button>
           </div>
-        )}
-      </SettingList>
-    </Columns>
+        </div>
+      )}
+    </Group>
+  )
+}
+
+function ProgramRow({
+  program,
+  onChange,
+  onRemove,
+}: {
+  program: DelayedProgram
+  onChange: (program: DelayedProgram) => void
+  onRemove: () => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <TextInput
+        value={program.name}
+        label={s.delayName}
+        placeholder={s.newProgram}
+        className="w-36"
+        onCommit={name => onChange({ ...program, name })}
+      />
+      <PathInput
+        value={program.path}
+        label={s.delayPath}
+        placeholder={s.programPlaceholder}
+        className="min-w-[240px] flex-1"
+        onCommit={path => onChange({ ...program, path })}
+      />
+      <NumberInput
+        value={program.delaySeconds}
+        label={s.delaySeconds}
+        min={0}
+        max={86400}
+        unit="s"
+        onCommit={delaySeconds => onChange({ ...program, delaySeconds })}
+      />
+      <Button
+        variant="ghost"
+        size="sm"
+        className="btn-s"
+        aria-label={s.removeProgram}
+        onPress={onRemove}
+      >
+        <X aria-hidden className="size-4" />
+      </Button>
+    </div>
   )
 }
 
 function replace<T>(list: T[], index: number, item: T) {
   return list.map((old, i) => (i === index ? item : old))
+}
+
+/** The space a tab's groups fill: one under the other. */
+export function Rows({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("flex flex-col gap-3", className)}>{children}</div>
 }

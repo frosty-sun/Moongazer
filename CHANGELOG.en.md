@@ -12,13 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Home starts the game with every launch setting, and signs in to the miHoYo BBS for the daily sign-in.
 
-### Fixed
+### Changed
 
-- Labels and inputs in the Home launch settings no longer squeeze or overlap in two narrow columns.
+- The Home launch settings sit in compact groups, related options on one line.
+- Without a BBS account, Home no longer keeps a QR code on show; "Scan to sign in" opens it in a dialog, and switching accounts uses the same dialog.
 
 ### Removed
 
 - The events, latest snapshot, play time and notices on Home.
+- The missing launch content notices and the import entry on Home.
 
 ## [0.8.4] - 2026-12-24
 

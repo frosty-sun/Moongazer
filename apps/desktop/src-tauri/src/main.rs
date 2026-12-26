@@ -338,7 +338,6 @@ fn main() {
             #[cfg(windows)]
             toolbox_launch::toolbox_content_status,
             #[cfg(windows)]
-            toolbox_launch::toolbox_content_import,
             icons::prefetch_icons,
             icons::stop_icon_prefetch,
             notices::cached_notices,

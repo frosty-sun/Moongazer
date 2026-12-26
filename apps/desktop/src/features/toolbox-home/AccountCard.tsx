@@ -44,9 +44,9 @@ export function phaseLabel(phase: QrPhase) {
 }
 
 /**
- * The miHoYo BBS card: without an account a QR code for the BBS app and the
- * way in by cookie; with one the account, its role, the daily sign-in and
- * the game's sign-in through it.
+ * The miHoYo BBS card: without an account a button that opens the sign-in
+ * code and the way in by cookie; with one the account, its role, the daily
+ * sign-in and the game's sign-in through it.
  */
 export function AccountCard() {
   const account = useToolboxStore(s => s.auth?.account ?? null)
@@ -60,48 +60,20 @@ export function AccountCard() {
 }
 
 function Guest() {
-  const qr = useToolboxStore(s => s.qr)
-  const phase = useToolboxStore(s => s.qrPhase)
-  const qrError = useToolboxStore(s => s.qrError)
   const [cookie, setCookie] = useState(false)
-  const state = phaseLabel(phase)
+  const [qr, setQr] = useState(false)
   return (
     <Panel className="gap-3">
-      <CardHeader title={a.loginTitle}>
-        <Button variant="ghost" size="sm" className="btn-s" onPress={() => setCookie(true)}>
-          {a.cookie}
-        </Button>
-      </CardHeader>
-      <div className="flex flex-col items-center gap-3 py-2">
-        {qr ? (
-          <QrCode value={qr.url} size={176} label={a.scanHint} />
-        ) : (
-          <div className="flex size-44 items-center justify-center rounded-[8px] bg-white">
-            <QrIcon aria-hidden className="size-16 text-black/20" />
-          </div>
-        )}
-        <span className="text-[13px]">{a.scanHint}</span>
-        <p className="text-center text-[12px] leading-5 text-muted">{a.scanDesc}</p>
-        <StatusDot tone={state.tone} halo>
-          {state.label}
-        </StatusDot>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="btn-s gap-1.5"
-            isDisabled={phase === "loading"}
-            onPress={() => void useToolboxStore.getState().startQr()}
-          >
-            <RefreshCw aria-hidden className="size-3.5" />
-            {a.refresh}
-          </Button>
-          <Button variant="ghost" size="sm" className="btn-s" onPress={() => setCookie(true)}>
-            {a.cookie}
-          </Button>
-        </div>
-      </div>
-      {qrError && <Notice tone="err" title={errorText(qrError)} />}
+      <CardHeader title={a.title} />
+      <p className="text-[13px] leading-5 text-muted">{a.scanDesc}</p>
+      <Button variant="primary" className="gap-2" onPress={() => setQr(true)}>
+        <QrIcon aria-hidden className="size-4" />
+        {a.scanLogin}
+      </Button>
+      <Button variant="outline" onPress={() => setCookie(true)}>
+        {a.cookie}
+      </Button>
+      {qr && <QrDialog signedMid={null} onClose={() => setQr(false)} />}
       {cookie && <CookieDialog onClose={() => setCookie(false)} />}
     </Panel>
   )
@@ -128,20 +100,12 @@ function Member({ account }: { account: Account }) {
   return (
     <Panel className="gap-3">
       <CardHeader title={a.title}>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="btn-s gap-1.5"
-          onPress={() => {
-            setRescan(true)
-            void useToolboxStore.getState().startQr()
-          }}
-        >
+        <Button variant="ghost" size="sm" className="btn-s gap-1.5" onPress={() => setRescan(true)}>
           <QrIcon aria-hidden className="size-3.5" />
-          {a.rescan}
+          {a.switchAccount}
         </Button>
       </CardHeader>
-      {rescan && <Rescan mid={account.mid} onClose={() => setRescan(false)} />}
+      {rescan && <QrDialog signedMid={account.mid} onClose={() => setRescan(false)} />}
       <div className="flex items-center gap-3">
         <Avatar name={account.nickname} />
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -299,36 +263,58 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 }
 
 /**
- * Scanning for another account while one is signed in: the code in a
- * dialog. It closes by itself once another account is confirmed.
+ * The sign-in code in a dialog, for a player without an account or for one
+ * switching to another. It asks for a code at once and closes by itself once
+ * an account other than `signedMid` is signed in.
  */
-function Rescan({ mid, onClose }: { mid: string; onClose: () => void }) {
+export function QrDialog({
+  signedMid,
+  onClose,
+}: {
+  signedMid: string | null
+  onClose: () => void
+}) {
   const qr = useToolboxStore(s => s.qr)
   const phase = useToolboxStore(s => s.qrPhase)
   const qrError = useToolboxStore(s => s.qrError)
-  const signedMid = useToolboxStore(s => s.auth?.account?.mid ?? null)
+  const mid = useToolboxStore(s => s.auth?.account?.mid ?? null)
   const state = phaseLabel(phase)
   useEffect(() => {
+    void useToolboxStore.getState().startQr()
+    // Closed any way, the code is dropped and asked about no more.
+    return () => useToolboxStore.getState().stopQr()
+  }, [])
+  useEffect(() => {
     if (signedMid !== null && signedMid !== mid) {
-      useToolboxStore.getState().stopQr()
       onClose()
     }
   }, [signedMid, mid, onClose])
+  const close = () => {
+    useToolboxStore.getState().stopQr()
+    onClose()
+  }
   return (
     <AlertDialog
       isOpen
       onOpenChange={open => {
-        if (!open) onClose()
+        if (!open) close()
       }}
     >
       <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="w-[360px] max-w-full">
             <AlertDialog.Header>
-              <AlertDialog.Heading>{a.loginTitle}</AlertDialog.Heading>
+              <AlertDialog.Heading>{a.title}</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col items-center gap-3 text-[13px]">
-              {qr && <QrCode value={qr.url} size={200} label={a.scanHint} />}
+              {qr ? (
+                <QrCode value={qr.url} size={200} label={a.scanHint} />
+              ) : (
+                <div className="flex size-[200px] items-center justify-center rounded-[8px] bg-white">
+                  <QrIcon aria-hidden className="size-16 text-black/20" />
+                </div>
+              )}
+              <span>{a.scanHint}</span>
               <StatusDot tone={state.tone} halo>
                 {state.label}
               </StatusDot>
@@ -342,17 +328,10 @@ function Rescan({ mid, onClose }: { mid: string; onClose: () => void }) {
                 isDisabled={phase === "loading"}
                 onPress={() => void useToolboxStore.getState().startQr()}
               >
+                <RefreshCw aria-hidden className="size-3.5" />
                 {a.refresh}
               </Button>
-              <Button
-                variant="tertiary"
-                size="sm"
-                className="btn-s"
-                onPress={() => {
-                  useToolboxStore.getState().stopQr()
-                  onClose()
-                }}
-              >
+              <Button variant="tertiary" size="sm" className="btn-s" onPress={close}>
                 {a.cancel}
               </Button>
             </AlertDialog.Footer>

@@ -12,7 +12,7 @@ import { text } from "@/i18n"
 import type { LaunchSettings } from "@/lib/backend/toolbox"
 import { useElevationStore } from "@/stores/elevationStore"
 import { useToolboxStore } from "@/stores/toolboxStore"
-import { errorText, needsContent, needsElevation } from "./errors"
+import { errorText, needsElevation } from "./errors"
 
 const t = text.toolbox
 
@@ -34,30 +34,10 @@ export function withDisplayMode(mode: string): Partial<LaunchSettings> {
   }
 }
 
-/** The content the enabled enhancements need and the content folder lacks. */
-export function missingContent(
-  enabled: boolean[],
-  content: {
-    fulltrust: boolean
-    islandVersions: string[]
-    autopickup: boolean
-    displayCd: boolean
-  } | null,
-  game: { installedVersion: string | null } | null,
-) {
-  if (!content) return []
-  const missing: string[] = []
-  if (enabled.some(Boolean) && !content.fulltrust) missing.push(t.content.fulltrust)
-  if (enabled[0] && content.islandVersions.length === 0) missing.push(t.content.island)
-  if (enabled[0] && game?.installedVersion === null) missing.push(t.content.island)
-  if (enabled[1] && !content.autopickup) missing.push(t.content.autopickup)
-  if (enabled[2] && !content.displayCd) missing.push(t.content.cd)
-  return missing
-}
-
 /**
  * The card at the top: the game, where it is and whether it runs, the start
- * and end buttons, and what the start will load; under it, what is wrong.
+ * and end buttons, and what the start will load; under it, what is wrong
+ * with the start.
  */
 export function LaunchHero() {
   const view = useToolboxStore(s => s.view)
@@ -69,7 +49,6 @@ export function LaunchHero() {
   const stopError = useToolboxStore(s => s.stopError)
   const findError = useToolboxStore(s => s.findError)
   const finding = useToolboxStore(s => s.finding)
-  const content = useToolboxStore(s => s.content)
   const loadError = useToolboxStore(s => s.loadError)
   const statusError = useToolboxStore(s => s.statusError)
   const elevationAvailable = useElevationStore(s => s.status?.available ?? true)
@@ -97,7 +76,6 @@ export function LaunchHero() {
       : t.version(game.installedVersion ?? game.configVersion ?? "")
     : null
   const count = settings ? enhancements(settings).filter(Boolean).length : 0
-  const missing = settings ? missingContent(enhancements(settings), content, game) : []
 
   return (
     <Panel className="gap-4">
@@ -178,14 +156,6 @@ export function LaunchHero() {
         </span>
       </div>
       <PathLine path={draft?.gamePath ?? ""} error={view?.gameError ?? null} />
-      {missing.length > 0 && !launchError && (
-        <Notice
-          tone="warn"
-          title={t.content.title}
-          detail={missing.map(t.missing).join(" · ")}
-          actions={<ImportButton />}
-        />
-      )}
       {settings && enhancements(settings).some(Boolean) && status && !status.elevated && (
         <Notice
           tone="warn"
@@ -203,13 +173,7 @@ export function LaunchHero() {
         <Notice
           tone="err"
           title={errorText(launchError)}
-          actions={
-            needsElevation(launchError) ? (
-              <RestartElevated />
-            ) : needsContent(launchError) ? (
-              <ImportButton />
-            ) : undefined
-          }
+          actions={needsElevation(launchError) ? <RestartElevated /> : undefined}
         />
       )}
       {stopError && <Notice tone="err" title={t.stopFailed} detail={errorText(stopError)} />}
@@ -290,21 +254,6 @@ function RestartElevated() {
       </Button>
       {error && <span className="text-[12px] text-(--err)">{error.message}</span>}
     </>
-  )
-}
-
-export function ImportButton() {
-  const importing = useToolboxStore(s => s.importing)
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="btn-s"
-      isDisabled={importing}
-      onPress={() => void useToolboxStore.getState().importContent()}
-    >
-      {importing ? t.content.importing : t.content.import}
-    </Button>
   )
 }
 

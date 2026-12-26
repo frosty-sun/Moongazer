@@ -77,13 +77,17 @@ pub struct ToolboxLaunch {
 impl ToolboxLaunch {
     pub fn new(storage: &Storage, data_dir: &Path) -> reqwest::Result<Self> {
         let dir = data_dir.join("toolbox");
+        let content = Content::new(&dir);
+        if let Err(err) = content.install_bundled() {
+            tracing::error!(%err, "the bundled toolbox components were not installed");
+        }
         Ok(Self {
             inner: Arc::new(Mutex::new(Inner {
                 config: LaunchConfig::load(storage),
                 launching: false,
                 run: None,
             })),
-            content: Content::new(&dir),
+            content,
             dir,
             client: hoyolab::client()?,
         })
@@ -503,31 +507,6 @@ pub async fn toolbox_game_stop(
 pub async fn toolbox_content_status(
     toolbox: State<'_, ToolboxLaunch>,
 ) -> Result<content::ContentStatus, Error> {
-    Ok(toolbox.content.status())
-}
-
-/// Lets the user pick a folder with the FullTrust helper, the Island DLL or
-/// the plugins, and copies them into the content folder.
-#[tauri::command]
-pub async fn toolbox_content_import(
-    app: AppHandle,
-    toolbox: State<'_, ToolboxLaunch>,
-) -> Result<content::ContentStatus, Error> {
-    let mut dialog = app.dialog().file().set_title("content_delivery");
-    if let Some(window) = app.get_webview_window("main") {
-        dialog = dialog.set_parent(&window);
-    }
-    let Some(folder) = dialog.blocking_pick_folder() else {
-        return Ok(toolbox.content.status());
-    };
-    let path = folder
-        .into_path()
-        .map_err(|_| Error::Failed("that is not a folder".to_owned()))?;
-    let content = toolbox.content.clone();
-    let copied = content
-        .import_from(&path)
-        .map_err(|err| Error::Failed(format!("copying the content: {err}")))?;
-    tracing::info!(copied, "toolbox content brought in");
     Ok(toolbox.content.status())
 }
 

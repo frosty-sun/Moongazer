@@ -4,9 +4,9 @@
 import { expect, it } from "vitest"
 import { text } from "@/i18n"
 import { DEFAULT_LAUNCH_SETTINGS } from "@/lib/backend/toolbox"
-import { todaysReward } from "./AccountCard"
+import { phaseLabel, todaysReward } from "./AccountCard"
 import { errorText } from "./errors"
-import { enhancements, missingContent, withDisplayMode } from "./LaunchHero"
+import { enhancements, withDisplayMode } from "./LaunchHero"
 
 const t = text.toolbox
 
@@ -21,23 +21,6 @@ it("says what a start needs in the player's words, keeping what only the backend
   expect(errorText({ kind: "failed", message: "starting the game: denied" })).toBe(
     text.withReason(t.failed, "starting the game: denied"),
   )
-})
-
-it("lists the content the enabled enhancements need and the folder lacks", () => {
-  const content = { fulltrust: true, islandVersions: ["7.2.0"], autopickup: false, displayCd: true }
-  const game = { installedVersion: "7.2.0" }
-  expect(missingContent([false, false, false], content, game)).toEqual([])
-  const on = { ...DEFAULT_LAUNCH_SETTINGS, islandEnabled: true }
-  expect(missingContent(enhancements(on), content, game)).toEqual([])
-  expect(missingContent([true, true, false], content, game)).toEqual([t.content.autopickup])
-  expect(missingContent([false, false, true], { ...content, fulltrust: false }, game)).toEqual([
-    t.content.fulltrust,
-  ])
-  // A game mid-update has no version to match an Island DLL against.
-  expect(missingContent([true, false, false], content, { installedVersion: null })).toEqual([
-    t.content.island,
-  ])
-  expect(missingContent([true, false, false], null, game)).toEqual([])
 })
 
 it("turns the three display flags into one choice and back", () => {
@@ -68,4 +51,12 @@ it("names the reward of the day: today's once signed, else the next one", () => 
   expect(todaysReward({ outcome: null, info: info(false, 1), rewards })?.name).toBe("Primogems")
   expect(todaysReward({ outcome: "signed", info: info(true, 2), rewards })?.name).toBe("Primogems")
   expect(todaysReward({ outcome: null, info: info(false, 2), rewards })).toBeUndefined()
+})
+
+it("says what the sign-in code is waiting for, by its phase", () => {
+  expect(phaseLabel("loading")).toEqual({ tone: "idle", label: t.account.loading })
+  expect(phaseLabel("waiting")).toEqual({ tone: "idle", label: t.account.waiting })
+  expect(phaseLabel("scanned")).toEqual({ tone: "ok", label: t.account.scanned })
+  expect(phaseLabel("expired")).toEqual({ tone: "bad", label: t.account.expired })
+  expect(phaseLabel("idle")).toEqual({ tone: "idle", label: t.account.waiting })
 })

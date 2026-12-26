@@ -265,6 +265,22 @@ pub fn write_text(root: &Path, frontend_dist: &Path, out: &Path) -> Result<()> {
     for (id, text) in &notices.texts.list {
         s += &format!("\n---- {id} ----\n\n{text}\n");
     }
+    s += "\n\nBundled toolbox components\n\n";
+    s += &wrap(
+        "The launch screen embeds FullTrust and UnlockerIsland from \
+         Snap.Hutao.Remastered (MIT), Autopickup by the plugin's author, and \
+         DisplayCD from FufuLauncher. DisplayCD's notice and AGPL-3.0 text follow.",
+        "",
+    );
+    s += "\n\n";
+    for name in ["DisplayCD-NOTICE.md", "DisplayCD-AGPL-3.0.txt"] {
+        let path = root
+            .join("apps/desktop/src-tauri/resources/toolbox")
+            .join(name);
+        let text =
+            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        s += &format!("\n---- {name} ----\n\n{text}\n");
+    }
     fs::write(out, &s).with_context(|| format!("writing {}", out.display()))?;
     println!("notices: {} KiB -> {}", s.len() / 1024, out.display());
     Ok(())

@@ -21,12 +21,7 @@ const STATUS_POLL_MS = 15000
  */
 export function HomePage() {
   useEffect(() => {
-    const store = useToolboxStore.getState()
-    // Once the state is read, a player without an account gets a code to scan at once.
-    void store.load().then(() => {
-      const { auth, qr } = useToolboxStore.getState()
-      if (auth && !auth.account && qr === null) void useToolboxStore.getState().startQr()
-    })
+    void useToolboxStore.getState().load()
     const listener = onGameStatus(next => useToolboxStore.setState({ status: next }))
     const check = () => void useToolboxStore.getState().refreshStatus()
     window.addEventListener("focus", check)

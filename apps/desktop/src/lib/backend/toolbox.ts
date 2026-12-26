@@ -2,9 +2,9 @@
 // Copyright (c) 2026 Capybara_sea
 
 /**
- * The toolbox: the game's launch settings and status, the content loaded into
- * the game, and the miHoYo BBS sign-in. Every response is checked at runtime;
- * the shapes follow the Rust structs' camelCase.
+ * The toolbox: the game's launch settings and status, and the miHoYo BBS
+ * sign-in. Every response is checked at runtime; the shapes follow the Rust
+ * structs' camelCase.
  */
 
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
@@ -199,13 +199,6 @@ export type GameStatus = {
   elevated: boolean
 }
 export type LaunchOutcome = { pid: number; injected: boolean }
-export type ContentStatus = {
-  dir: string
-  fulltrust: boolean
-  islandVersions: string[]
-  autopickup: boolean
-  displayCd: boolean
-}
 
 function parseSettings(value: unknown): LaunchSettings {
   if (!isRecord(value)) throw protocolError("launch settings")
@@ -322,26 +315,6 @@ export function parseGameStatus(value: unknown): GameStatus {
   throw protocolError("game status")
 }
 
-export function parseContent(value: unknown): ContentStatus {
-  if (
-    isRecord(value) &&
-    typeof value.dir === "string" &&
-    typeof value.fulltrust === "boolean" &&
-    Array.isArray(value.islandVersions) &&
-    value.islandVersions.every(v => typeof v === "string") &&
-    typeof value.autopickup === "boolean" &&
-    typeof value.displayCd === "boolean"
-  )
-    return {
-      dir: value.dir,
-      fulltrust: value.fulltrust,
-      islandVersions: value.islandVersions,
-      autopickup: value.autopickup,
-      displayCd: value.displayCd,
-    }
-  throw protocolError("content status")
-}
-
 function parseOutcome(value: unknown): LaunchOutcome {
   if (isRecord(value) && isNumber(value.pid) && typeof value.injected === "boolean")
     return { pid: value.pid, injected: value.injected }
@@ -376,15 +349,6 @@ export async function launchGame() {
 
 export async function stopGame() {
   await call("toolbox_game_stop")
-}
-
-export async function getContentStatus() {
-  return parseContent(await call("toolbox_content_status"))
-}
-
-/** A folder dialog for the content files; what is there afterwards, cancelled or not. */
-export async function importContent() {
-  return parseContent(await call("toolbox_content_import"))
 }
 
 export function onGameStatus(handler: (status: GameStatus) => void): Promise<UnlistenFn> {

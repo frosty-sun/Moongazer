@@ -3,6 +3,7 @@
 
 import { type ReactNode, useState } from "react"
 import { Switch } from "@/components/Switch"
+import { cn } from "@/lib/cn"
 
 /**
  * The launch settings' rows. A list's rows are divided by lines, a title on
@@ -45,15 +46,16 @@ type ToggleProps = {
   title: string
   checked: boolean
   onChange: (on: boolean) => void
+  className?: string
   /** Given, the switch is off-limits and this says why. */
   disabledHint?: string
   hint?: ReactNode
 }
 
 /** A row with a switch; the control to its right. */
-export function Toggle({ title, checked, onChange, disabledHint, hint }: ToggleProps) {
+export function Toggle({ title, checked, onChange, className, disabledHint, hint }: ToggleProps) {
   return (
-    <Setting title={title} hint={disabledHint ?? hint}>
+    <Setting title={title} hint={disabledHint ?? hint} className={className}>
       <Switch
         checked={checked}
         label={title}
@@ -76,12 +78,23 @@ type NumberProps = {
   /** After the number, such as the unit. */
   unit?: string
   disabled?: boolean
+  /** Its width; 7rem by default. */
+  className?: string
   /** Once the number is typed whole: on blur, Enter or the arrows. */
   onCommit: (value: number) => void
 }
 
 /** A number typed in a field; saved whole, not on each keystroke. */
-export function NumberInput({ value, label, min, max, unit, disabled, onCommit }: NumberProps) {
+export function NumberInput({
+  value,
+  label,
+  min,
+  max,
+  unit,
+  disabled,
+  className,
+  onCommit,
+}: NumberProps) {
   const [typed, setTyped] = useState(String(value))
   const [shown, setShown] = useState(value)
   if (shown !== value) {
@@ -95,7 +108,7 @@ export function NumberInput({ value, label, min, max, unit, disabled, onCommit }
     if (next !== value) onCommit(next)
   }
   return (
-    <label className={`${FIELD} w-28`}>
+    <label className={cn(FIELD, "w-28", className)}>
       <span className="sr-only">{label}</span>
       <input
         type="number"
@@ -121,6 +134,8 @@ type TextProps = {
   value: string
   label: string
   placeholder?: string
+  /** Its width; 18rem at most, as wide as its cell at least. */
+  className?: string
   onCommit: (text: string) => void
 }
 
@@ -136,7 +151,14 @@ export function TextInput(props: TextProps) {
   return <Text {...props} />
 }
 
-function Text({ value, label, placeholder, onCommit, mono }: TextProps & { mono?: boolean }) {
+function Text({
+  value,
+  label,
+  placeholder,
+  className,
+  onCommit,
+  mono,
+}: TextProps & { mono?: boolean }) {
   const [typed, setTyped] = useState(value)
   const [shown, setShown] = useState(value)
   if (shown !== value) {
@@ -144,7 +166,7 @@ function Text({ value, label, placeholder, onCommit, mono }: TextProps & { mono?
     setTyped(value)
   }
   return (
-    <label className={`${FIELD} w-72 max-w-full`}>
+    <label className={cn(FIELD, "w-72 max-w-full", className)}>
       <span className="sr-only">{label}</span>
       <input
         value={typed}

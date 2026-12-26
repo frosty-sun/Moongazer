@@ -5,14 +5,11 @@ import { create } from "zustand"
 import { toBackendError } from "@/lib/backend"
 import {
   type AuthStatus,
-  type ContentStatus,
   chooseGame,
   type GameStatus,
   getAuthStatus,
-  getContentStatus,
   getGameStatus,
   getLaunchSettings,
-  importContent,
   type LaunchConfig,
   type LaunchView,
   launchGame,
@@ -70,8 +67,6 @@ type ToolboxState = {
   saveError: ToolboxError | null
   status: GameStatus | null
   statusError: ToolboxError | null
-  content: ContentStatus | null
-  contentError: ToolboxError | null
   launching: boolean
   launchError: ToolboxError | null
   stopping: boolean
@@ -79,7 +74,6 @@ type ToolboxState = {
   /** Finding the game: automatically ("locate") or in a dialog ("choose"). */
   finding: "locate" | "choose" | null
   findError: ToolboxError | null
-  importing: boolean
   auth: AuthStatus | null
   authError: ToolboxError | null
   /** Null without a code asked for. */
@@ -94,12 +88,10 @@ type ToolboxState = {
   load: () => Promise<void>
   change: (change: Change) => void
   refreshStatus: () => Promise<void>
-  refreshContent: () => Promise<void>
   launch: () => Promise<void>
   stop: () => Promise<void>
   locate: () => Promise<void>
   choose: () => Promise<void>
-  importContent: () => Promise<void>
   loadAuth: () => Promise<void>
   startQr: () => Promise<void>
   stopQr: () => void
@@ -123,15 +115,12 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
   saveError: null,
   status: null,
   statusError: null,
-  content: null,
-  contentError: null,
   launching: false,
   launchError: null,
   stopping: false,
   stopError: null,
   finding: null,
   findError: null,
-  importing: false,
   auth: null,
   authError: null,
   qr: null,
@@ -149,7 +138,7 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
     } catch (e) {
       set({ loadError: failure(e) })
     }
-    await Promise.all([get().refreshStatus(), get().refreshContent(), get().loadAuth()])
+    await Promise.all([get().refreshStatus(), get().loadAuth()])
   },
 
   change(change) {
@@ -174,14 +163,6 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
       set({ status: await getGameStatus(), statusError: null })
     } catch (e) {
       set({ statusError: failure(e) })
-    }
-  },
-
-  async refreshContent() {
-    try {
-      set({ content: await getContentStatus(), contentError: null })
-    } catch (e) {
-      set({ contentError: failure(e) })
     }
   },
 
@@ -235,18 +216,6 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
       set({ findError: failure(e) })
     } finally {
       set({ finding: null })
-    }
-  },
-
-  async importContent() {
-    if (get().importing) return
-    set({ importing: true })
-    try {
-      set({ content: await importContent(), contentError: null })
-    } catch (e) {
-      set({ contentError: failure(e) })
-    } finally {
-      set({ importing: false })
     }
   },
 

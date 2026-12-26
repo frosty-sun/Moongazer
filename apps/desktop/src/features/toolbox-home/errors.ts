@@ -59,11 +59,7 @@ export function errorText(error: ToolboxError): string {
   }
 }
 
-/** The error of a failed start, in a bar: the content and elevation ones say what to do. */
+/** The error of a failed start, in a bar: the elevation one says what to do. */
 export function needsElevation(error: ToolboxError | null) {
   return error?.kind === "notElevated"
-}
-
-export function needsContent(error: ToolboxError | null) {
-  return error?.kind === "content"
 }
