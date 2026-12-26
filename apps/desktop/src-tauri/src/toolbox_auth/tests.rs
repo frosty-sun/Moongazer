@@ -37,6 +37,21 @@ fn md5_and_the_ds_check_match_known_vectors() {
 }
 
 #[test]
+fn qr_login_uses_the_hoyo_container_headers() {
+    let headers = qr_headers();
+    let value = |name: &str| {
+        headers
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| value.as_str())
+    };
+    assert_eq!(value("User-Agent"), Some("HYPContainer/1.1.4.133"));
+    assert_eq!(value("x-rpc-app_id"), Some("ddxf5dufpuyo"));
+    assert_eq!(value("x-rpc-client_type"), Some("3"));
+    assert_eq!(value("x-rpc-device_id").map(str::len), Some(53));
+}
+
+#[test]
 fn random_parts_have_their_lengths_and_differ() {
     for len in [6, 32, 53] {
         let value = random_hex(len);

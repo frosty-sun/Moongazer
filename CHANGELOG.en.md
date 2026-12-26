@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Without a BBS account, Home no longer keeps a QR code on show; "Scan to sign in" opens it in a dialog, and switching accounts uses the same dialog.
 - The scan and cookie sign-in buttons sit in the launch card before Start, and the sign-in code has the quiet zone a phone needs to read it.
 
+### Fixed
+
+- miHoYo BBS QR sign-in now sends the container app's request headers, so the scanned code is recognized and can confirm the login.
+
 ### Removed
 
 - The events, latest snapshot, play time and notices on Home.

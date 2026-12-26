@@ -30,7 +30,6 @@ const APP_VERSION: &str = "2.119.0";
 const UA_CN: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) miHoYoBBS/2.119.0";
 const UA_MOBILE: &str = "Mozilla/5.0 (Linux; Android 15) Mobile miHoYoBBS/2.119.0";
 const UA_PASSPORT: &str = "Mozilla/5.0 (Linux; Android 12) Mobile miHoYoBBS/2.119.0";
-#[cfg(windows)]
 const UA_HOYO: &str = "HYPContainer/1.1.4.133";
 
 const SALT_K2: &str = "24cf11fb14a84f0683e7cadf7c788ba2";
@@ -39,7 +38,6 @@ const SALT_PASSPORT: &str = "JwYDpKvLj6MrMqqYU6jTKF17KNO2PXoS";
 
 const PASSPORT_APP_ID: &str = "bll8iq97cem8";
 const PASSPORT_SDK_VERSION: &str = "2.44.0";
-#[cfg(windows)]
 const QR_APP_ID: &str = "ddxf5dufpuyo";
 
 const CREATE_QR: &str = "https://passport-api.mihoyo.com/account/ma-cn-passport/app/createQRLogin";
@@ -262,7 +260,6 @@ pub(super) fn device_id_36() -> &'static str {
     ID.get_or_init(|| uuid_shape(&random_hex(32)))
 }
 
-#[cfg(test)]
 pub(super) fn device_id_53() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| random_hex(53))
@@ -384,7 +381,7 @@ pub(super) fn bbs_headers(
 
 /// Asks for a QR code to scan with the BBS app.
 pub async fn create_qr(client: &Client) -> Result<QrLogin, AuthError> {
-    let headers = passport_headers(None);
+    let headers = qr_headers();
     let value = request(client, Method::POST, CREATE_QR, &headers, Some("{}")).await?;
     parse_qr_created(&value)
 }
@@ -403,10 +400,22 @@ pub(super) fn parse_qr_created(value: &Value) -> Result<QrLogin, AuthError> {
 
 /// Asks where the QR sign-in of `ticket` stands.
 pub async fn query_qr(client: &Client, ticket: &str) -> Result<QrStatus, AuthError> {
-    let headers = passport_headers(None);
+    let headers = qr_headers();
     let body = json!({ "ticket": ticket }).to_string();
     let value = request(client, Method::POST, QUERY_QR, &headers, Some(&body)).await?;
     parse_qr_status(&value)
+}
+
+/// The QR sign-in endpoints belong to the HoYo container app, not the
+/// passport API's mobile-app headers. They take a 53-character device id.
+fn qr_headers() -> Vec<(&'static str, String)> {
+    vec![
+        ("User-Agent", UA_HOYO.to_owned()),
+        ("Accept", "application/json".to_owned()),
+        ("x-rpc-app_id", QR_APP_ID.to_owned()),
+        ("x-rpc-client_type", "3".to_owned()),
+        ("x-rpc-device_id", device_id_53().to_owned()),
+    ]
 }
 
 pub(super) fn parse_qr_status(value: &Value) -> Result<QrStatus, AuthError> {
