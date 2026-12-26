@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn the_environment_has_the_dll_layout_and_the_settings_values() {
-        let settings = LaunchSettings {
+        let mut settings = LaunchSettings {
             island_enabled: true,
             target_fov: 60.0,
             target_fps: 120,

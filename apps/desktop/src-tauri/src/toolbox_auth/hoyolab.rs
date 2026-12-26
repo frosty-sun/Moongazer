@@ -341,7 +341,7 @@ pub(super) fn cookie_token_cookie(mid: &str, aid: &str, cookie_token: &str) -> S
 }
 
 pub(super) fn passport_headers(signature: Option<String>) -> Vec<(&'static str, String)> {
-    let headers = vec![
+    let mut headers = vec![
         ("User-Agent", UA_PASSPORT.to_owned()),
         ("Accept", "application/json".to_owned()),
         ("x-rpc-app_id", PASSPORT_APP_ID.to_owned()),
@@ -362,7 +362,7 @@ pub(super) fn passport_headers(signature: Option<String>) -> Vec<(&'static str, 
 
 /// The BBS web API's headers, with the `cookie` of a signed-in account.
 pub(super) fn bbs_headers(ua: &'static str, client_type: &str, cookie: String) -> Vec<(&'static str, String)> {
-    let mut headers = vec![
+    let headers = vec![
         ("User-Agent", ua.to_owned()),
         ("Accept", "application/json".to_owned()),
         ("x-rpc-app_version", APP_VERSION.to_owned()),
@@ -533,7 +533,7 @@ pub async fn create_auth_ticket(
         ),
     ];
     let value = request(client, Method::POST, AUTH_TICKET, &headers, Some(&body)).await?;
-    let ticket = text(data_of(value)?.get("ticket"));
+    let ticket = text(data_of(&value)?.get("ticket"));
     if ticket.is_empty() {
         return Err(AuthError::Request("no ticket in the reply".to_owned()));
     }
