@@ -20,6 +20,7 @@ const STATUS_POLL_MS = 15000
  * the miHoYo BBS account with its sign-in beside it.
  */
 export function HomePage() {
+  const signedIn = useToolboxStore(s => s.auth?.account !== null && s.auth?.account !== undefined)
   useEffect(() => {
     void useToolboxStore.getState().load()
     const listener = onGameStatus(next => useToolboxStore.setState({ status: next }))
@@ -42,14 +43,20 @@ export function HomePage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-6">
       <PageHeader title={t.title} sub={t.sub} slot={<Pills />} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div
+        className={
+          signedIn ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]" : "grid grid-cols-1 gap-4"
+        }
+      >
         <div className="flex min-w-0 flex-col gap-4">
           <LaunchHero />
           <SettingsCard />
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <AccountCard />
-        </div>
+        {signedIn && (
+          <div className="flex min-w-0 flex-col gap-4">
+            <AccountCard />
+          </div>
+        )}
       </div>
     </div>
   )

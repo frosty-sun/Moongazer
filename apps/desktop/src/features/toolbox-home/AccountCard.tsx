@@ -51,31 +51,36 @@ export function phaseLabel(phase: QrPhase) {
 export function AccountCard() {
   const account = useToolboxStore(s => s.auth?.account ?? null)
   const authError = useToolboxStore(s => s.authError)
+  if (!account) return null
   return (
     <>
-      {account ? <Member account={account} /> : <Guest />}
+      <Member account={account} />
       {authError && <Notice tone="err" title={errorText(authError)} />}
     </>
   )
 }
 
-function Guest() {
+/**
+ * The two ways in, as a short row beside the start button. Their dialogs
+ * leave the launch card untouched until the player opens one.
+ */
+export function GuestSignInActions() {
+  const account = useToolboxStore(s => s.auth?.account ?? null)
   const [cookie, setCookie] = useState(false)
   const [qr, setQr] = useState(false)
+  if (account) return null
   return (
-    <Panel className="gap-3">
-      <CardHeader title={a.title} />
-      <p className="text-[13px] leading-5 text-muted">{a.scanDesc}</p>
-      <Button variant="primary" className="gap-2" onPress={() => setQr(true)}>
+    <>
+      <Button variant="outline" size="sm" className="btn-s gap-1.5" onPress={() => setQr(true)}>
         <QrIcon aria-hidden className="size-4" />
         {a.scanLogin}
       </Button>
-      <Button variant="outline" onPress={() => setCookie(true)}>
+      <Button variant="ghost" size="sm" className="btn-s" onPress={() => setCookie(true)}>
         {a.cookie}
       </Button>
       {qr && <QrDialog signedMid={null} onClose={() => setQr(false)} />}
       {cookie && <CookieDialog onClose={() => setCookie(false)} />}
-    </Panel>
+    </>
   )
 }
 
@@ -308,9 +313,9 @@ export function QrDialog({
             </AlertDialog.Header>
             <AlertDialog.Body className="flex flex-col items-center gap-3 text-[13px]">
               {qr ? (
-                <QrCode value={qr.url} size={200} label={a.scanHint} />
+                <QrCode value={qr.url} size={224} label={a.scanHint} />
               ) : (
-                <div className="flex size-[200px] items-center justify-center rounded-[8px] bg-white">
+                <div className="flex size-[224px] items-center justify-center rounded-[8px] bg-white">
                   <QrIcon aria-hidden className="size-16 text-black/20" />
                 </div>
               )}

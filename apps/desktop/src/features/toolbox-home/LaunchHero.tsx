@@ -12,6 +12,7 @@ import { text } from "@/i18n"
 import type { LaunchSettings } from "@/lib/backend/toolbox"
 import { useElevationStore } from "@/stores/elevationStore"
 import { useToolboxStore } from "@/stores/toolboxStore"
+import { GuestSignInActions } from "./AccountCard"
 import { errorText, needsElevation } from "./errors"
 
 const t = text.toolbox
@@ -104,13 +105,16 @@ export function LaunchHero() {
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <LaunchButton
-            running={running}
-            loading={loading}
-            launching={launching}
-            here={status?.launchedHere ?? false}
-            stopping={stopping}
-          />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <GuestSignInActions />
+            <LaunchButton
+              running={running}
+              loading={loading}
+              launching={launching}
+              here={status?.launchedHere ?? false}
+              stopping={stopping}
+            />
+          </div>
           <span className="text-[12px] text-muted">{count > 0 ? t.apply(count) : t.applyNone}</span>
         </div>
       </div>

@@ -6,7 +6,11 @@ import { encodeQr } from "@/lib/qr"
 
 type Props = { value: string /** Its width and height in px. */; size: number; label: string }
 
-/** A QR code drawn on a canvas, each module on whole pixels; white behind, so a phone reads it. */
+/**
+ * A QR code drawn on a canvas, each module on whole pixels, with the four
+ * light modules of quiet zone the QR format requires on every side. Without
+ * that border a phone camera cannot tell the edge modules from the dialog.
+ */
 export function QrCode({ value, size, label }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -14,8 +18,10 @@ export function QrCode({ value, size, label }: Props) {
     if (!element) return
     const code = encodeQr(value)
     const ratio = window.devicePixelRatio || 1
-    const scale = Math.max(1, Math.ceil((size * ratio) / code.size))
-    const pixels = code.size * scale
+    const quiet = 4
+    const total = code.size + quiet * 2
+    const scale = Math.max(1, Math.floor((size * ratio) / total))
+    const pixels = total * scale
     element.width = pixels
     element.height = pixels
     const context = element.getContext("2d")
@@ -25,14 +31,14 @@ export function QrCode({ value, size, label }: Props) {
     context.fillStyle = "#000"
     for (const [r, row] of code.dark.entries())
       for (const [c, on] of row.entries())
-        if (on) context.fillRect(c * scale, r * scale, scale, scale)
+        if (on) context.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale)
   }, [value, size])
   return (
     <canvas
       ref={canvas}
       role="img"
       aria-label={label}
-      style={{ width: size, height: size }}
+      style={{ width: pixels / ratio, height: pixels / ratio }}
       className="rounded-[8px]"
     />
   )
