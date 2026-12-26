@@ -337,7 +337,6 @@ fn main() {
             toolbox_launch::toolbox_game_stop,
             #[cfg(windows)]
             toolbox_launch::toolbox_content_status,
-            #[cfg(windows)]
             icons::prefetch_icons,
             icons::stop_icon_prefetch,
             notices::cached_notices,
