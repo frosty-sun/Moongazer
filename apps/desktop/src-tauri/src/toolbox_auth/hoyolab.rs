@@ -408,7 +408,7 @@ pub async fn query_qr(client: &Client, ticket: &str) -> Result<QrStatus, AuthErr
 
 /// The QR sign-in endpoints belong to the HoYo container app, not the
 /// passport API's mobile-app headers. They take a 53-character device id.
-fn qr_headers() -> Vec<(&'static str, String)> {
+pub(super) fn qr_headers() -> Vec<(&'static str, String)> {
     vec![
         ("User-Agent", UA_HOYO.to_owned()),
         ("Accept", "application/json".to_owned()),
