@@ -15,7 +15,7 @@ export const welcome: Text["welcome"] = {
   sync: {
     body: "While the game runs, Moongazer reads its network data and saves account snapshots automatically.",
     start: "Turn on auto sync",
-    later: "You can also turn it on later on Home or at the bottom left of the side menu.",
+    later: "You can also turn it on later at the bottom left of the side menu.",
   },
   wishes: {
     body: "When on, open the wish history in the game once, then click Update records on Moongazer's wishes page to read the full history.",

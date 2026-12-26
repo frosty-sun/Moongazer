@@ -25,6 +25,7 @@ import { ingame } from "./ingame"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
+import { toolbox } from "./toolbox"
 import { welcome } from "./welcome"
 import { wishes } from "./wishes"
 
@@ -116,24 +117,7 @@ export const zh = {
     system: "跟随系统",
   },
   home: {
-    title: "欢迎使用望月",
-    startSync: "开始同步",
-    /** In place of the start button once auto sync is on, with its stage. */
-    syncStage: (stage: string) => `自动同步 · ${stage}`,
-    firstSnapshot: "进入提瓦特后将自动保存第一份快照",
-    openSync: "查看自动同步",
-    or: "或",
     importFile: "导入 Leyline 文件",
-    latest: "最新快照",
-    openOverview: "查看总览",
-    date: (month: number, day: number, weekday: number) =>
-      `今天 · ${month} 月 ${day} 日 周${planner.weekdays[weekday] ?? ""}`,
-    dailyReset: "每日刷新还有",
-    weeklyReset: "每周刷新还有",
-    versionUpdate: "版本更新还有",
-    versionTip: (when: string) => `预计 ${when} 开始维护（按每 42 天一个版本推算）`,
-    tasksLeft: (n: number) => `待办剩余 ${n} 项`,
-    tasksDone: "待办均已完成",
     notices: {
       title: "当前活动",
       source: "来自游戏内公告，每 3 小时读取一次",
@@ -158,14 +142,8 @@ export const zh = {
       todo: "待办",
       close: "关闭",
     },
-    usage: {
-      title: "游戏时长",
-      note: "按自动同步记录的每次登录计算：从登录到最后一次读取到变化。未开启自动同步的时段不计入，实际时长可能更长。",
-      none: "开启自动同步后，将按每次登录记录游戏时长。",
-      spans: { today: "今日", week: "本周", month: "本月", total: "累计" },
-      logins: (n: number, since: string) => `自 ${since} 起共登录 ${n} 次`,
-    },
   },
+  toolbox,
   overview: {
     title: "账号总览",
     source: (label: string, count: number) => `来源：${label} · 已存 ${count} 份快照`,
@@ -187,7 +165,7 @@ export const zh = {
     emptyBody: (syncOn: boolean) =>
       syncOn
         ? `自动同步已开启，进入提瓦特后将自动保存第一份快照。也可${importHint}。`
-        : `在首页点击“开始同步”，登录游戏时将自动读取账号数据并保存快照；也可${importHint}。`,
+        : `点击侧边栏左下角的账号块开启自动同步，登录游戏时将自动读取账号数据并保存快照；也可${importHint}。`,
     loadFailed: "读取快照失败",
     recent: "最近快照",
     latestOnly: "待办和体力规划仅在查看最新快照时显示。",

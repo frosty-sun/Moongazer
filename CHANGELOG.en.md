@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Home starts the game with every launch setting, and signs in to the miHoYo BBS for the daily sign-in.
+
+### Removed
+
+- The events, latest snapshot, play time and notices on Home.
+
 ## [0.8.4] - 2026-12-24
 
 ### Added

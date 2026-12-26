@@ -19,6 +19,7 @@ import { ingame } from "./ingame"
 import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
+import { toolbox } from "./toolbox"
 import { welcome } from "./welcome"
 import { wishes } from "./wishes"
 
@@ -28,8 +29,6 @@ const pluralOf = (n: string, one: string, many: string) => (n === "1" ? one : ma
 /** "Just now" and "Yesterday" from formatWhen, inside a sentence. */
 const midSentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
-/** Index 0 is Monday, as gameDate gives it. */
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const MONTHS_LONG = [
   "January",
@@ -134,25 +133,7 @@ export const en: Text = {
     system: "System",
   },
   home: {
-    title: "Welcome to Moongazer",
-    startSync: "Start sync",
-    /** In place of the start button once auto sync is on, with its stage. */
-    syncStage: (stage: string) => `Auto sync · ${stage}`,
-    firstSnapshot: "The first snapshot is saved once you enter Teyvat",
-    openSync: "View auto sync",
-    or: "or",
     importFile: "Import Leyline file",
-    latest: "Latest snapshot",
-    openOverview: "View overview",
-    date: (month: number, day: number, weekday: number) =>
-      `Today · ${WEEKDAYS[weekday] ?? ""}, ${MONTHS[month - 1] ?? ""} ${day}`,
-    dailyReset: "Daily reset in",
-    weeklyReset: "Weekly reset in",
-    versionUpdate: "Next version in",
-    versionTip: (when: string) =>
-      `Maintenance expected to start ${when} (assuming a new version every 42 days)`,
-    tasksLeft: (n: number) => `To-do: ${n} left`,
-    tasksDone: "To-do: all done",
     notices: {
       title: "Current events",
       source: "From the in-game notices, read every 3 hours",
@@ -177,14 +158,8 @@ export const en: Text = {
       close: "Close",
       period: (from: string, to: string) => `${from} – ${to}`,
     },
-    usage: {
-      title: "Play time",
-      note: "Calculated from each login recorded by auto sync, from login to the last change read. Time without auto sync is not counted, so actual play time may be longer.",
-      none: "With auto sync on, play time is recorded for each login.",
-      spans: { today: "Today", week: "This week", month: "This month", total: "Total" },
-      logins: (n: number, since: string) => `${n} ${plural(n, "login", "logins")} since ${since}`,
-    },
   },
+  toolbox,
   overview: {
     title: "Account overview",
     source: (label: string, count: number) =>
@@ -207,7 +182,7 @@ export const en: Text = {
     emptyBody: (syncOn: boolean) =>
       syncOn
         ? `Auto sync is on. The first snapshot is saved once you enter Teyvat. You can also ${importHint}.`
-        : `Click "Start sync" on Home to read account data and save a snapshot whenever you log in to the game. You can also ${importHint}.`,
+        : `Click the account block at the bottom of the side menu to start sync, which reads account data and saves a snapshot whenever you log in to the game. You can also ${importHint}.`,
     loadFailed: "Failed to read snapshots",
     recent: "Recent snapshots",
     latestOnly: "To-do and Resin plan are shown only for the latest snapshot.",
