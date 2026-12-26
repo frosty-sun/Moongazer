@@ -262,13 +262,6 @@ impl GameInfo {
         })
     }
 
-    /// `channel` and `sub_channel` as the page shows them.
-    pub fn channel_label(&self) -> String {
-        format!(
-            "channel {} / sub_channel {}",
-            self.channel, self.sub_channel
-        )
-    }
 }
 
 /// Finds the game through Unity's `output_log.txt`, which names the folder
@@ -293,7 +286,7 @@ pub fn auto_locate_game() -> Option<PathBuf> {
 /// `<client>_Data` folder, on one line.
 fn data_path_in_log(log: &str) -> Option<PathBuf> {
     let bytes = log.as_bytes();
-    for (name, exe) in [(OVERSEAS_EXE, "GenshinImpact"), (CHINESE_EXE, "YuanShen")] {
+    for (_, exe) in [(OVERSEAS_EXE, "GenshinImpact"), (CHINESE_EXE, "YuanShen")] {
         let mut from = 0;
         while let Some(at) = find_ignore_case(bytes, from, &format!("{exe}_Data")) {
             let line_start = bytes[..at]
@@ -578,11 +571,13 @@ mod tests {
             "-screen-fullscreen 1 -screen-width 1920 -screen-height 1080 -monitor 1"
         );
 
-        let mut custom = LaunchSettings::default();
-        custom.borderless = true;
-        custom.exclusive = true;
-        custom.platform_enabled = true;
-        custom.platform_type = "ANDROID".to_owned();
+        let custom = LaunchSettings {
+            borderless: true,
+            exclusive: true,
+            platform_enabled: true,
+            platform_type: "ANDROID".to_owned(),
+            ..LaunchSettings::default()
+        };
         let args = build_command_line(&custom, Some("ticket123"));
         assert!(args.starts_with("-popupwindow -window-mode exclusive -screen-fullscreen 1"));
         assert!(args.ends_with("-platform_type ANDROID login_auth_ticket=ticket123"));
@@ -617,11 +612,13 @@ mod tests {
     #[test]
     fn writes_the_plugin_configs_from_the_settings() {
         let root = temp_root("plugins");
-        let mut settings = LaunchSettings::default();
-        settings.autopickup_enabled = true;
-        settings.autopickup_star1 = false;
-        settings.autopickup_preset = 2;
-        settings.autopickup_blacklist2 = "item a\nitem b".to_owned();
+        let mut settings = LaunchSettings {
+            autopickup_enabled: true,
+            autopickup_star1: false,
+            autopickup_preset: 2,
+            autopickup_blacklist2: "item a\nitem b".to_owned(),
+            ..LaunchSettings::default()
+        };
         write_autopickup_config(&root, &settings).unwrap();
         let text = std::fs::read_to_string(root.join(CONFIG_FILE)).unwrap();
         assert!(text.contains("[Option_1]\nType = Bool\nValue = 1"));

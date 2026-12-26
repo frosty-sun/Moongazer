@@ -53,10 +53,6 @@ const LUNA_SIGN: &str = "https://api-takumi.mihoyo.com/event/luna/sign";
 /// Genshin's sign-in activity on the BBS.
 const LUNA_ACTIVITY_ID: &str = "e202311201442471";
 
-/// The token types a stoken is exchanged for.
-const TOKEN_LTOKEN: u32 = 2;
-const TOKEN_COOKIE_TOKEN: u32 = 4;
-
 /// The parts of a pasted cookie the sign-in needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CookieParts {
@@ -99,6 +95,7 @@ pub struct Role {
     pub game_biz: String,
 }
 
+#[cfg(test)]
 impl Role {
     pub fn is_oversea(&self) -> bool {
         self.region.starts_with("os_")
@@ -260,6 +257,7 @@ pub(super) fn device_id_36() -> &'static str {
     ID.get_or_init(|| uuid_shape(&random_hex(32)))
 }
 
+#[cfg(test)]
 pub(super) fn device_id_53() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| random_hex(53))
@@ -343,7 +341,7 @@ pub(super) fn cookie_token_cookie(mid: &str, aid: &str, cookie_token: &str) -> S
 }
 
 pub(super) fn passport_headers(signature: Option<String>) -> Vec<(&'static str, String)> {
-    let mut headers = vec![
+    let headers = vec![
         ("User-Agent", UA_PASSPORT.to_owned()),
         ("Accept", "application/json".to_owned()),
         ("x-rpc-app_id", PASSPORT_APP_ID.to_owned()),
@@ -383,7 +381,7 @@ pub async fn create_qr(client: &Client) -> Result<QrLogin, AuthError> {
 }
 
 pub(super) fn parse_qr_created(value: &Value) -> Result<QrLogin, AuthError> {
-    let data = data_of(&value)?;
+    let data = data_of(value)?;
     let qr = QrLogin {
         url: text(data.get("url")),
         ticket: text(data.get("ticket")),
@@ -407,7 +405,7 @@ pub(super) fn parse_qr_status(value: &Value) -> Result<QrStatus, AuthError> {
     if value.get("retcode").and_then(Value::as_i64) == Some(-3501) {
         return Ok(QrStatus::Expired);
     }
-    let data = data_of(&value)?;
+    let data = data_of(value)?;
     match text(data.get("status")).as_str() {
         "Confirmed" => {
             let tokens = data
@@ -441,7 +439,7 @@ pub(super) fn parse_qr_status(value: &Value) -> Result<QrStatus, AuthError> {
 }
 
 /// Exchanges the account's stoken for a token of another type: an ltoken
-/// ([`TOKEN_LTOKEN`]) or a cookie token ([`TOKEN_COOKIE_TOKEN`]).
+/// (`2`) or a cookie token (`4`).
 pub async fn exchange_token(
     client: &Client,
     mid: &str,
@@ -535,7 +533,7 @@ pub async fn create_auth_ticket(
         ),
     ];
     let value = request(client, Method::POST, AUTH_TICKET, &headers, Some(&body)).await?;
-    let ticket = text(data_of(&value)?.get("ticket"));
+    let ticket = text(data_of(value)?.get("ticket"));
     if ticket.is_empty() {
         return Err(AuthError::Request("no ticket in the reply".to_owned()));
     }
@@ -547,7 +545,7 @@ pub(super) fn supported_region(region: &str) -> bool {
 }
 
 pub(super) fn parse_roles(value: &Value) -> Result<Vec<Role>, AuthError> {
-    let data = data_of(&value)?;
+    let data = data_of(value)?;
     let mut roles = Vec::new();
     for item in data
         .get("list")
@@ -645,7 +643,7 @@ impl<'a> Luna<'a> {
 }
 
 pub(super) fn parse_sign_info(value: &Value) -> Result<SignInfo, AuthError> {
-    let data = data_of(&value)?;
+    let data = data_of(value)?;
     Ok(SignInfo {
         is_sign: data
             .get("is_sign")
@@ -658,7 +656,7 @@ pub(super) fn parse_sign_info(value: &Value) -> Result<SignInfo, AuthError> {
 }
 
 pub(super) fn parse_rewards(value: &Value) -> Result<Vec<SignReward>, AuthError> {
-    let data = data_of(&value)?;
+    let data = data_of(value)?;
     let mut rewards = Vec::new();
     for award in data
         .get("awards")
@@ -683,7 +681,7 @@ pub(super) fn parse_sign_in(value: &Value) -> Result<SignInOutcome, AuthError> {
     if value.get("retcode").and_then(Value::as_i64) == Some(-5003) {
         return Ok(SignInOutcome::AlreadySigned);
     }
-    let data = data_of(&value)?;
+    let data = data_of(value)?;
     // The server wants a check only the BBS app can do.
     let risk = data
         .get("is_risk")

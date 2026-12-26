@@ -13,7 +13,6 @@ const SHM_NAME: &str = "4F3E8543-40F7-4808-82DC-21E48A6037A7";
 const SHM_SIZE: usize = 1024;
 
 /// What the DLL reports back. `uid` is the account it sees; it is never read.
-#[expect(dead_code, reason = "the DLL's layout; only `state` is read")]
 #[derive(Clone, Copy, Debug, Default)]
 #[repr(C)]
 struct IslandView {
@@ -163,12 +162,14 @@ mod tests {
 
     #[test]
     fn the_environment_has_the_dll_layout_and_the_settings_values() {
-        let mut settings = LaunchSettings::default();
-        settings.island_enabled = true;
-        settings.target_fov = 60.0;
-        settings.target_fps = 120;
-        settings.background_fps_enabled = true;
-        settings.background_fps = 15;
+        let settings = LaunchSettings {
+            island_enabled: true,
+            target_fov: 60.0,
+            target_fps: 120,
+            background_fps_enabled: true,
+            background_fps: 15,
+            ..LaunchSettings::default()
+        };
         let env = IslandEnvironment::new(&settings, false);
         assert_eq!(env.is_oversea, 0);
         assert_eq!(env.enable_set_field_of_view, 1);

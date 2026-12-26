@@ -627,7 +627,7 @@ pub async fn toolbox_game_launch(
             return Err(err);
         }
     };
-    let started = match {
+    let joined = {
         let inner = Arc::clone(&inner);
         let app = app.clone();
         let files = Files {
@@ -646,7 +646,8 @@ pub async fn toolbox_game_launch(
             )
         })
         .await
-    } {
+    };
+    let started = match joined {
         Ok(started) => started,
         // A panic on the way: the game may or may not run, but the page must
         // be able to ask again.

@@ -48,8 +48,6 @@ pub enum AuthError {
     NoRole,
     /// The pasted cookie lacks the stoken, the account id or the mid.
     InvalidCookie,
-    /// The QR code expired, or none was started: start one again.
-    QrExpired,
 }
 
 impl From<anyhow::Error> for AuthError {
