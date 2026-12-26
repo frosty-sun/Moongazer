@@ -1105,5 +1105,5 @@ fn a_hoyolab_account_keeps_its_roles_selection_and_signins() {
     db.delete_hoyolab_account(&account.mid).unwrap();
     assert_eq!(db.hoyolab_accounts().unwrap().len(), 0);
     assert_eq!(db.hoyolab_signins(&account.mid).unwrap().len(), 0);
-    assert_eq!(db.hoyolab_account(&account.mid).unwrap(), None);
+    assert!(db.hoyolab_account(&account.mid).unwrap().is_none());
 }

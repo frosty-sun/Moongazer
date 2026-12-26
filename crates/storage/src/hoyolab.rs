@@ -245,7 +245,7 @@ impl Db {
                 checked_at: row.get(3)?,
             })
         })?;
-        rows.collect()
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
     pub fn save_hoyolab_signin(&self, mid: &str, record: &SigninRecord) -> Result<()> {
