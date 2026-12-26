@@ -17,7 +17,9 @@ use md5::{Digest, Md5};
 use reqwest::{Client, Method, StatusCode};
 use serde::Serialize;
 use serde_json::{Value, json};
-use storage::{HoyolabAccount, HoyolabRole};
+use storage::HoyolabAccount;
+#[cfg(windows)]
+use storage::HoyolabRole;
 
 use super::AuthError;
 
