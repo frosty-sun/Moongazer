@@ -20,6 +20,9 @@ anyhow = "1.0"
 base64 = "0.22"
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 log = { version = "0.4.35", features = ["max_level_info", "release_max_level_info"] }
+# The miHoYo BBS signs its requests with an MD5 (`DS` header); the digest
+# crate sha2 0.11 is built on.
+md-5 = "0.11"
 # The packet monitor bindings Teyvat.me Capture captures with, from the same
 # repository and tag as its decoding crates (see those). Without `tokio`:
 # capture runs on plain threads here.

@@ -16,6 +16,9 @@
 //! until they are forgotten ([`Db::forget_causes`]).
 //!
 //! Each account's wish history is kept too ([`wishes`]).
+//!
+//! The toolbox's miHoYo BBS accounts, their roles and sign-in records are
+//! kept as well ([`hoyolab`]).
 
 use std::fs;
 use std::io::{Read, Write};
@@ -30,10 +33,12 @@ use flate2::write::DeflateEncoder;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use serde::Serialize;
 
+mod hoyolab;
 mod imports;
 mod live_wishes;
 mod wishes;
 
+pub use hoyolab::{Account as HoyolabAccount, Role as HoyolabRole, SigninRecord};
 pub use live_wishes::{LiveItem, LiveWish, RadianceMark};
 pub use wishes::{UgcWish, Wish, wish_read_at_key};
 
@@ -54,6 +59,7 @@ const MIGRATIONS: &[Migration] = &[
     imports::create_challenge_seasons,
     wishes::create_ugc_wishes,
     live_wishes::create_live_wishes,
+    hoyolab::create_hoyolab,
 ];
 
 fn create_snapshots(tx: &Transaction<'_>) -> Result<()> {

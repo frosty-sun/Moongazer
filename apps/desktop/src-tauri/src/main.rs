@@ -36,6 +36,7 @@ mod startup;
 mod startup;
 mod tasks;
 mod text;
+mod toolbox_auth;
 mod update;
 mod update_route;
 mod user_agent;
@@ -159,6 +160,7 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
         .manage(notices::Notices::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .register_asynchronous_uri_scheme_protocol(notices::SCHEME, notices::protocol)
+        .manage(toolbox_auth::ToolboxAuth::new().unwrap_or_else(|err| fatal(&err.to_string())))
         .setup(move |app| {
             let guard = logging::init(&app.path().app_log_dir()?)?;
             app.manage(guard);
@@ -299,6 +301,14 @@ fn main() {
             wishes::cancel_wish_read,
             wishes::read_wish_link,
             wishes::wish_link,
+            toolbox_auth::toolbox_auth_status,
+            toolbox_auth::toolbox_qr_start,
+            toolbox_auth::toolbox_qr_poll,
+            toolbox_auth::toolbox_login_cookie,
+            toolbox_auth::toolbox_logout,
+            toolbox_auth::toolbox_select_role,
+            toolbox_auth::toolbox_signin,
+            toolbox_auth::toolbox_refresh_signin_info,
             icons::prefetch_icons,
             icons::stop_icon_prefetch,
             notices::cached_notices,

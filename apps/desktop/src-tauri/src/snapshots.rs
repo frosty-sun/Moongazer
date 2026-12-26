@@ -56,7 +56,7 @@ impl Storage {
         storage
     }
 
-    fn lock(&self) -> MutexGuard<'_, Result<Db, String>> {
+    pub(crate) fn lock(&self) -> MutexGuard<'_, Result<Db, String>> {
         self.db.lock().unwrap_or_else(|e| e.into_inner())
     }
 

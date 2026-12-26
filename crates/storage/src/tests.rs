@@ -993,3 +993,117 @@ fn a_batch_keeps_its_causes_until_they_are_forgotten() {
     // The changes stay.
     assert_eq!(db.timeline(login.id).unwrap().len(), 3);
 }
+
+/// A made-up account with two roles; `n` makes its mid unique.
+fn hoyolab_account(n: i64) -> HoyolabAccount {
+    HoyolabAccount {
+        mid: format!("fake-mid-{n}"),
+        aid: "100000001".to_owned(),
+        stoken: "fake-stoken".to_owned(),
+        ltoken: String::new(),
+        cookie_token: String::new(),
+        nickname: "Fake".to_owned(),
+        roles: (0..2)
+            .map(|i| HoyolabRole {
+                game_uid: format!("10000000{i}"),
+                region: "cn_gf01".to_owned(),
+                nickname: "Fake".to_owned(),
+                level: 1,
+                region_name: "Fake".to_owned(),
+                is_chosen: i == 0,
+                game_biz: "hk4e_cn".to_owned(),
+            })
+            .collect(),
+        selected_uid: Some("100000000".to_owned()),
+        logged_in_at: n,
+    }
+}
+
+#[test]
+fn a_v11_database_upgrades_empty_or_with_a_setting() {
+    for setting in [false, true] {
+        let dir = TempDir::new(&format!("v11-{setting}"));
+        let path = dir.0.join("moongazer.db");
+        let conn = old_database(&path, 11);
+        if setting {
+            conn.execute("INSERT INTO settings (key, value) VALUES ('k', 'v')", [])
+                .unwrap();
+        }
+        drop(conn);
+        let db = Db::open(&path).unwrap();
+        assert_eq!(db.hoyolab_accounts().unwrap().len(), 0);
+        assert_eq!(db.setting("k").unwrap().as_deref(), setting.then_some("v"));
+    }
+}
+
+#[test]
+fn a_hoyolab_account_keeps_its_roles_selection_and_signins() {
+    let mut db = Db::open_in_memory().unwrap();
+    let mut account = hoyolab_account(1000);
+    db.save_hoyolab_account(&account).unwrap();
+    let saved = db.hoyolab_account(&account.mid).unwrap().unwrap();
+    // Not compared whole: the type is not Debug, so a token can never be printed.
+    assert_eq!(
+        (saved.mid.as_str(), saved.aid.as_str()),
+        (account.mid.as_str(), "100000001")
+    );
+    assert_eq!(
+        (saved.roles.clone(), saved.selected_uid.clone()),
+        (account.roles.clone(), account.selected_uid.clone())
+    );
+    assert_eq!(saved.stoken, "fake-stoken");
+    assert_eq!(db.hoyolab_accounts().unwrap().len(), 1);
+
+    // Saving again replaces the roles; a record of the account stays.
+    account.roles.truncate(1);
+    account.ltoken = "fake-ltoken".to_owned();
+    db.save_hoyolab_signin(
+        &account.mid,
+        &SigninRecord {
+            game_uid: "100000001".to_owned(),
+            day: "2026-01-01".to_owned(),
+            total_days: 3,
+            checked_at: 2000,
+        },
+    )
+    .unwrap();
+    db.save_hoyolab_account(&account).unwrap();
+    let saved = db.hoyolab_account(&account.mid).unwrap().unwrap();
+    assert_eq!(saved.roles.len(), 1);
+    assert_eq!(saved.ltoken, "fake-ltoken");
+    assert_eq!(db.hoyolab_signins(&account.mid).unwrap().len(), 1);
+
+    db.set_hoyolab_selected_uid(&account.mid, Some("100000001"))
+        .unwrap();
+    assert_eq!(
+        db.hoyolab_account(&account.mid)
+            .unwrap()
+            .unwrap()
+            .selected_uid
+            .as_deref(),
+        Some("100000001")
+    );
+    db.set_hoyolab_selected_uid(&account.mid, None).unwrap();
+    assert_eq!(
+        db.hoyolab_account(&account.mid)
+            .unwrap()
+            .unwrap()
+            .selected_uid,
+        None
+    );
+
+    // Another account of the same mid is replaced, not added.
+    let mut again = hoyolab_account(3000);
+    again.mid = account.mid.clone();
+    db.save_hoyolab_account(&again).unwrap();
+    let all = db.hoyolab_accounts().unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].logged_in_at, 3000);
+    assert_eq!(all[0].roles.len(), 2);
+    assert_eq!(db.hoyolab_signins(&account.mid).unwrap().len(), 1);
+
+    db.delete_hoyolab_account(&account.mid).unwrap();
+    assert_eq!(db.hoyolab_accounts().unwrap().len(), 0);
+    assert_eq!(db.hoyolab_signins(&account.mid).unwrap().len(), 0);
+    assert_eq!(db.hoyolab_account(&account.mid).unwrap(), None);
+}
