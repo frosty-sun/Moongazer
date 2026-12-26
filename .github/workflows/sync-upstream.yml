@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Capybara_sea
+
+# Keep this fork's main branch in sync with Moongazer-Project/Moongazer.
+#
+# Run manually from Actions -> Sync fork with upstream -> Run workflow.
+# The schedule fires every six hours at minute 17, in UTC.
+#
+# Uses GitHub's merge-upstream API, the same operation as the Sync fork button.
+# It only performs a safe update and fails instead of force-pushing when the
+# fork and upstream conflict.
+#
+# GITHUB_TOKEN is enough until an upstream change touches .github/workflows/.
+# For that case, create a fine-grained PAT limited to this fork with Contents
+# and Workflows read/write access, store it as the Actions secret
+# UPSTREAM_SYNC_TOKEN, and rerun the workflow.
+
+name: Sync fork with upstream
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync main from Moongazer-Project/Moongazer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge upstream main into fork main
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+
+          if ! response=$(gh api --method POST "repos/${GITHUB_REPOSITORY}/merge-upstream" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              -f branch=main 2>&1); then
+            printf '%s\n' "$response"
+            if printf '%s' "$response" | grep -qiE 'workflow.*(scope|permission)|refusing to allow.*workflow'; then
+              echo "::error::Upstream changed a workflow file. Configure the UPSTREAM_SYNC_TOKEN secret with Contents and Workflows read/write access, then rerun."
+            else
+              echo "::error::GitHub could not sync main. See the API response above."
+            fi
+            exit 1
+          fi
+
+          printf '%s\n' "$response"
+          merge_type=$(printf '%s' "$response" | jq -r '.merge_type // "unknown"')
+          message=$(printf '%s' "$response" | jq -r '.message // ""')
+
+          case "$merge_type" in
+            fast-forward|merge)
+              echo "Synced: $message"
+              ;;
+            none)
+              # The API also returns none when the fork is ahead of upstream.
+              if printf '%s' "$message" | grep -Eiq 'up.?to.?date|already|not behind'; then
+                echo "fork/main is not behind upstream; nothing to update."
+              else
+                echo "::error::Sync did not complete: $message"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Unexpected GitHub response: $response"
+              exit 1
+              ;;
+          esac
