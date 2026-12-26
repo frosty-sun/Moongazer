@@ -227,7 +227,7 @@ fn save(db: &mut Db, account: &mut HoyolabAccount) -> Result<(), AuthError> {
             account.nickname = before.nickname;
         }
     }
-    account.selected_uid = account.selected_uid.or_else(|| {
+    account.selected_uid = account.selected_uid.clone().or_else(|| {
         account
             .roles
             .iter()

@@ -228,7 +228,7 @@ impl LaunchConfig {
     pub fn load(storage: &Storage) -> Result<Self, SettingsError> {
         let Some(json) = storage
             .read_setting(KEY)
-            .map_err(|err| SettingsError::Storage(err.to_string()))?
+            .map_err(|err| SettingsError::Storage(format!("{err:?}")))?
         else {
             return Ok(Self::default());
         };
@@ -240,7 +240,7 @@ impl LaunchConfig {
         let json = serde_json::to_string(self).map_err(|_| SettingsError::Corrupt)?;
         storage
             .set_setting(KEY, &json)
-            .map_err(|err| SettingsError::Storage(err.to_string()))
+            .map_err(|err| SettingsError::Storage(format!("{err:?}")))
     }
 }
 

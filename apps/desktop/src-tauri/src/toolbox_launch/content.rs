@@ -122,11 +122,11 @@ impl Content {
     }
 
     pub fn autopickup(&self) -> Option<PathBuf> {
-        self.at(format!("Autopickup\\{AUTO_PICKUP_DLL}"))
+        self.at(&format!("Autopickup\\{AUTO_PICKUP_DLL}"))
     }
 
     pub fn display_cd(&self) -> Option<PathBuf> {
-        self.at(format!("DisplayCD\\{DISPLAY_CD_DLL}"))
+        self.at(&format!("DisplayCD\\{DISPLAY_CD_DLL}"))
     }
 
     /// Brings the files in from `folder`, which is a Snap.Hutao.Remastered

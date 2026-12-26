@@ -10,7 +10,8 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::ptr::null;
 use std::time::Duration;
 
-use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM, WAIT_TIMEOUT};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, WAIT_TIMEOUT};
+use windows_sys::core::BOOL;
 use windows_sys::Win32::System::Memory::{
     CreateFileMappingW, FILE_MAP_READ, FILE_MAP_WRITE, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile,
     PAGE_READWRITE, UnmapViewOfFile,
@@ -30,7 +31,7 @@ use super::wide;
 
 fn open(pid: u32, rights: u32) -> io::Result<OwnedHandle> {
     // SAFETY: a process ID and an access mask; the handle, if any, is ours alone.
-    let handle = unsafe { OpenProcess(rights, BOOL(0), pid) };
+    let handle = unsafe { OpenProcess(rights, 0, pid) };
     if handle.is_null() {
         return Err(io::Error::last_os_error());
     }
@@ -92,10 +93,10 @@ unsafe extern "system" fn visible_titled_window(window: HWND, lparam: LPARAM) ->
         unsafe { GetWindowThreadProcessId(window, &raw mut pid) };
         if pid == search.pid {
             search.found = true;
-            return BOOL(0);
+            return 0;
         }
     }
-    BOOL(1)
+    1
 }
 
 /// Whether process `pid` owns a visible window with a title: the game's main

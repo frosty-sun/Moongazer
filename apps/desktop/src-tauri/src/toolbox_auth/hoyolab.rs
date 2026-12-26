@@ -105,20 +105,6 @@ impl Role {
     }
 }
 
-impl From<&HoyolabRole> for Role {
-    fn from(role: &HoyolabRole) -> Self {
-        Self {
-            game_uid: role.game_uid.clone(),
-            region: role.region.clone(),
-            nickname: role.nickname.clone(),
-            level: role.level,
-            region_name: role.region_name.clone(),
-            is_chosen: role.is_chosen,
-            game_biz: role.game_biz.clone(),
-        }
-    }
-}
-
 /// What the server says about a role's sign-ins this month.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

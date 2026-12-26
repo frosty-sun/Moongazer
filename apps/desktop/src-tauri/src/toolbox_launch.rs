@@ -598,7 +598,7 @@ pub async fn toolbox_game_launch(
             }
             let prepared = prepare(&path, &scheme_id);
             if prepared.is_err() {
-                inner.lock().launching = false;
+                inner.lock().unwrap_or_else(|e| e.into_inner()).launching = false;
             }
             prepared
         })
@@ -623,7 +623,7 @@ pub async fn toolbox_game_launch(
     let ticket = match before {
         Ok(ticket) => ticket,
         Err(err) => {
-            inner.lock().launching = false;
+            inner.lock().unwrap_or_else(|e| e.into_inner()).launching = false;
             return Err(err);
         }
     };
@@ -651,7 +651,7 @@ pub async fn toolbox_game_launch(
         // A panic on the way: the game may or may not run, but the page must
         // be able to ask again.
         Err(err) => {
-            inner.lock().launching = false;
+            inner.lock().unwrap_or_else(|e| e.into_inner()).launching = false;
             Err(Error::Failed(err.to_string()))
         }
     };
@@ -913,7 +913,7 @@ fn start(
             {
                 tracing::warn!("the game's saved login could not be put back");
             }
-            inner.lock().launching = false;
+            inner.lock().unwrap_or_else(|e| e.into_inner()).launching = false;
             tracing::warn!(error = %err.to_string_view(), "toolbox could not start the game");
             Err(err)
         }
@@ -930,7 +930,7 @@ fn watch(
     island: Option<IslandShared>,
     settings: LaunchSettings,
     oversea: bool,
-    saved_login: Option<RegValue>,
+    saved_login: Option<RegValue<'static>>,
 ) {
     let mut env = island
         .as_ref()
@@ -1301,7 +1301,10 @@ mod tests {
             message: "The game started".to_owned(),
         });
         let ours = status(&inner, Some(&found));
-        assert_eq!((ours.pid, ours.started_at, ours.island_state), (10, 600, 2));
+        assert_eq!(
+            (ours.pid, ours.started_at, ours.island_state),
+            (10, Some(600), 2)
+        );
         assert!(ours.launched_here && ours.running == Some(true));
         // The game this app started is trusted when a scan fails or lost it.
         assert_eq!(status(&inner, None).pid, 10);

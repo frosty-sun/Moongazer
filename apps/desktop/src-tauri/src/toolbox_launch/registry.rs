@@ -25,7 +25,7 @@ fn target(oversea: bool) -> (&'static str, &'static str) {
 }
 
 /// The saved login, when there is one. Its bytes are never logged.
-pub fn snapshot(oversea: bool) -> Option<RegValue> {
+pub fn snapshot(oversea: bool) -> Option<RegValue<'static>> {
     let (subkey, value) = target(oversea);
     let key = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey_with_flags(subkey, KEY_READ)
@@ -34,7 +34,7 @@ pub fn snapshot(oversea: bool) -> Option<RegValue> {
 }
 
 /// Puts the saved login back; whether it could.
-pub fn restore(oversea: bool, saved: &RegValue) -> bool {
+pub fn restore(oversea: bool, saved: &RegValue<'_>) -> bool {
     let (subkey, value) = target(oversea);
     let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(subkey, KEY_SET_VALUE)
     else {
