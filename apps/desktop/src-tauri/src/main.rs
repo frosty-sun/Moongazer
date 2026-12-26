@@ -37,6 +37,8 @@ mod startup;
 mod tasks;
 mod text;
 mod toolbox_auth;
+#[cfg(windows)]
+mod toolbox_launch;
 mod update;
 mod update_route;
 mod user_agent;
@@ -174,6 +176,14 @@ fn main() {
             app.manage(ingame::Running::default());
             #[cfg(windows)]
             app.manage(launcher::Launcher::new(&app.state::<snapshots::Storage>()));
+            #[cfg(windows)]
+            app.manage(
+                toolbox_launch::ToolboxLaunch::new(
+                    &app.state::<snapshots::Storage>(),
+                    &app.path().app_local_data_dir()?,
+                )
+                .unwrap_or_else(|err| fatal(&err.to_string())),
+            );
             let window = app
                 .get_webview_window("main")
                 .context("the main window is missing")?;
@@ -309,6 +319,26 @@ fn main() {
             toolbox_auth::toolbox_select_role,
             toolbox_auth::toolbox_signin,
             toolbox_auth::toolbox_refresh_signin_info,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_launch_settings_get,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_launch_settings_save,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_game_locate,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_game_choose,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_game_set_path,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_game_status,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_game_launch,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_game_stop,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_content_status,
+            #[cfg(windows)]
+            toolbox_launch::toolbox_content_import,
             icons::prefetch_icons,
             icons::stop_icon_prefetch,
             notices::cached_notices,

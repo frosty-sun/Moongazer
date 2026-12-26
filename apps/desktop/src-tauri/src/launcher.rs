@@ -27,11 +27,11 @@ pub enum Client {
 }
 
 impl Client {
-    fn exe(self) -> &'static str {
+    pub(crate) fn exe(self) -> &'static str {
         GAME_PROCESSES[self as usize]
     }
 
-    fn matches(self, path: &Path) -> bool {
+    pub(crate) fn matches(self, path: &Path) -> bool {
         path.is_absolute()
             && path.to_str().is_some_and(|p| !p.contains('\0'))
             && path
@@ -39,7 +39,9 @@ impl Client {
                 .is_some_and(|name| name.eq_ignore_ascii_case(self.exe()))
     }
 
-    fn validate(self, path: &Path) -> Result<(), Error> {
+    /// Checks that `path` is this client's game: its name, its 64-bit exe,
+    /// its data folder and miHoYo's or Cognosphere's signature.
+    pub(crate) fn validate(self, path: &Path) -> Result<(), Error> {
         let data = match self {
             Self::Cn => "YuanShen_Data",
             Self::Global => "GenshinImpact_Data",
@@ -304,6 +306,15 @@ impl Launcher {
     fn prefs(&self) -> Result<Preferences, Error> {
         let state = self.lock();
         Ok(state.as_ref().ok_or(Error::Storage)?.prefs.clone())
+    }
+
+    /// The path confirmed for `client`, when one was.
+    pub(crate) fn known_game(&self, client: Client) -> Option<PathBuf> {
+        self.lock()
+            .as_ref()?
+            .prefs
+            .path(client)
+            .map(Path::to_path_buf)
     }
 
     fn snapshot(&self, storage: &Storage, reset_corrupt: bool) -> Result<Status, Error> {

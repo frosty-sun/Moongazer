@@ -17,7 +17,7 @@ use md5::{Digest, Md5};
 use reqwest::{Client, Method, StatusCode};
 use serde::Serialize;
 use serde_json::{Value, json};
-use storage::HoyolabAccount;
+use storage::{HoyolabAccount, HoyolabRole};
 
 use super::AuthError;
 
@@ -44,6 +44,9 @@ const QUERY_QR: &str =
 const EXCHANGE_TOKEN: &str = "https://passport-api.mihoyo.com/account/ma-cn-session/app/exchange";
 const USER_FULL_INFO: &str = "https://bbs-api.miyoushe.com/user/api/getUserFullInfo";
 const GAME_ROLES: &str = "https://api-takumi.miyoushe.com/binding/api/getUserGameRolesByStoken";
+/// The verifier's ticket the mainland game takes instead of a login.
+const AUTH_TICKET: &str =
+    "https://passport-api.mihoyo.com/account/ma-cn-verifier/app/createAuthTicketByGameBiz";
 const LUNA_INFO: &str = "https://api-takumi.mihoyo.com/event/luna/info";
 const LUNA_HOME: &str = "https://api-takumi.mihoyo.com/event/luna/home";
 const LUNA_SIGN: &str = "https://api-takumi.mihoyo.com/event/luna/sign";
@@ -99,6 +102,20 @@ pub struct Role {
 impl Role {
     pub fn is_oversea(&self) -> bool {
         self.region.starts_with("os_")
+    }
+}
+
+impl From<&HoyolabRole> for Role {
+    fn from(role: &HoyolabRole) -> Self {
+        Self {
+            game_uid: role.game_uid.clone(),
+            region: role.region.clone(),
+            nickname: role.nickname.clone(),
+            level: role.level,
+            region_name: role.region_name.clone(),
+            is_chosen: role.is_chosen,
+            game_biz: role.game_biz.clone(),
+        }
     }
 }
 
@@ -380,7 +397,7 @@ pub async fn create_qr(client: &Client) -> Result<QrLogin, AuthError> {
 }
 
 pub(super) fn parse_qr_created(value: &Value) -> Result<QrLogin, AuthError> {
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     let qr = QrLogin {
         url: text(data.get("url")),
         ticket: text(data.get("ticket")),
@@ -404,7 +421,7 @@ pub(super) fn parse_qr_status(value: &Value) -> Result<QrStatus, AuthError> {
     if value.get("retcode").and_then(Value::as_i64) == Some(-3501) {
         return Ok(QrStatus::Expired);
     }
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     match text(data.get("status")).as_str() {
         "Confirmed" => {
             let tokens = data
@@ -455,7 +472,7 @@ pub async fn exchange_token(
     );
     let headers = passport_headers(Some(ds_body(SALT_PASSPORT, &body)));
     let value = request(client, Method::POST, EXCHANGE_TOKEN, &headers, Some(&body)).await?;
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     let token = text(data.pointer("/token/token"));
     if token.is_empty() {
         return Err(AuthError::Request("no token in the reply".to_owned()));
@@ -474,7 +491,7 @@ pub async fn fetch_nickname(
     headers.push(("Referer", "https://bbs.mihoyo.com/".to_owned()));
     let url = format!("{USER_FULL_INFO}?uid={}", account.aid);
     let value = request(client, Method::GET, &url, &headers, None).await?;
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     let nickname = text(data.pointer("/user_info/nickname"));
     if nickname.is_empty() {
         return Err(AuthError::Request("no nickname in the reply".to_owned()));
@@ -495,12 +512,56 @@ pub async fn fetch_roles(
     parse_roles(&value)
 }
 
+/// A `login_auth_ticket` for the role, which signs the mainland game in
+/// without the login screen. The ticket is good for one start and is not kept.
+pub async fn create_auth_ticket(
+    client: &Client,
+    account: &HoyolabAccount,
+    role: &HoyolabRole,
+) -> Result<String, AuthError> {
+    if role.region.starts_with("os_") {
+        return Err(AuthError::Request(
+            "the overseas game takes no ticket from this account".to_owned(),
+        ));
+    }
+    let uid: i64 = role
+        .game_uid
+        .parse()
+        .map_err(|_| AuthError::Request("the role's id is not a number".to_owned()))?;
+    let body = json!({
+        "game_biz": "hk4e_cn",
+        "mid": account.mid,
+        "stoken": account.stoken,
+        "uid": uid,
+    })
+    .to_string();
+    let headers = vec![
+        ("User-Agent", UA_HOYO.to_owned()),
+        ("Accept", "application/json".to_owned()),
+        ("x-rpc-app_id", QR_APP_ID.to_owned()),
+        ("x-rpc-client_type", "3".to_owned()),
+        (
+            "Cookie",
+            format!(
+                "ltmid_v2={};ltoken_v2={};ltuid_v2={}",
+                account.mid, account.ltoken, account.aid
+            ),
+        ),
+    ];
+    let value = request(client, Method::POST, AUTH_TICKET, &headers, Some(&body)).await?;
+    let ticket = text(data_of(&value)?.get("ticket"));
+    if ticket.is_empty() {
+        return Err(AuthError::Request("no ticket in the reply".to_owned()));
+    }
+    Ok(ticket)
+}
+
 pub(super) fn supported_region(region: &str) -> bool {
     matches!(region, "cn_gf01" | "cn_qd01")
 }
 
 pub(super) fn parse_roles(value: &Value) -> Result<Vec<Role>, AuthError> {
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     let mut roles = Vec::new();
     for item in data
         .get("list")
@@ -598,7 +659,7 @@ impl<'a> Luna<'a> {
 }
 
 pub(super) fn parse_sign_info(value: &Value) -> Result<SignInfo, AuthError> {
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     Ok(SignInfo {
         is_sign: data
             .get("is_sign")
@@ -611,7 +672,7 @@ pub(super) fn parse_sign_info(value: &Value) -> Result<SignInfo, AuthError> {
 }
 
 pub(super) fn parse_rewards(value: &Value) -> Result<Vec<SignReward>, AuthError> {
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     let mut rewards = Vec::new();
     for award in data
         .get("awards")
@@ -636,7 +697,7 @@ pub(super) fn parse_sign_in(value: &Value) -> Result<SignInOutcome, AuthError> {
     if value.get("retcode").and_then(Value::as_i64) == Some(-5003) {
         return Ok(SignInOutcome::AlreadySigned);
     }
-    let data = data_of(value)?;
+    let data = data_of(&value)?;
     // The server wants a check only the BBS app can do.
     let risk = data
         .get("is_risk")

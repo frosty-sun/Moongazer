@@ -7,7 +7,7 @@
 //! page gets the account without them, and what the server said about the
 //! sign-ins.
 
-mod hoyolab;
+pub(crate) mod hoyolab;
 
 use serde::Serialize;
 use storage::{Db, HoyolabAccount, HoyolabRole, SigninRecord};
@@ -164,7 +164,7 @@ pub struct SigninOverview {
 }
 
 /// Runs `f` on the database.
-fn with_db<T>(
+pub(crate) fn with_db<T>(
     storage: &Storage,
     f: impl FnOnce(&mut Db) -> Result<T, AuthError>,
 ) -> Result<T, AuthError> {
@@ -181,7 +181,7 @@ fn account(db: &mut Db) -> Result<Option<HoyolabAccount>, AuthError> {
 }
 
 /// The account, or why there is none to work on.
-fn signed_in(db: &mut Db) -> Result<(HoyolabAccount, HoyolabRole), AuthError> {
+pub(crate) fn signed_in(db: &mut Db) -> Result<(HoyolabAccount, HoyolabRole), AuthError> {
     let account = account(db)?.ok_or(AuthError::NotLoggedIn)?;
     let selected = account.selected_uid.as_deref();
     let role = account
@@ -227,16 +227,14 @@ fn save(db: &mut Db, account: &mut HoyolabAccount) -> Result<(), AuthError> {
             account.nickname = before.nickname;
         }
     }
-    account.selected_uid = account
-        .selected_uid
-        .or_else(|| {
-            account
-                .roles
-                .iter()
-                .find(|role| role.is_chosen)
-                .or(account.roles.first())
-        })
-        .map(|role| role.game_uid.clone());
+    account.selected_uid = account.selected_uid.or_else(|| {
+        account
+            .roles
+            .iter()
+            .find(|role| role.is_chosen)
+            .or(account.roles.first())
+            .map(|role| role.game_uid.clone())
+    });
     db.save_hoyolab_account(account)?;
     Ok(())
 }
@@ -273,7 +271,19 @@ async fn complete_login(
     if account.nickname.is_empty() {
         account.nickname = format!("miHoYo BBS {}", account.mid);
     }
-    account.roles = hoyolab::fetch_roles(client, &account).await?;
+    account.roles = hoyolab::fetch_roles(client, &account)
+        .await?
+        .into_iter()
+        .map(|role| HoyolabRole {
+            game_uid: role.game_uid,
+            region: role.region,
+            nickname: role.nickname,
+            level: role.level,
+            region_name: role.region_name,
+            is_chosen: role.is_chosen,
+            game_biz: role.game_biz,
+        })
+        .collect();
     Ok(account)
 }
 
@@ -398,7 +408,10 @@ async fn refresh_cookie_token(
     let token = hoyolab::exchange_token(client, &account.mid, &account.stoken, 4).await?;
     let mut updated = account.clone();
     updated.cookie_token = token.clone();
-    with_db(storage, |db| db.save_hoyolab_account(&updated))?;
+    with_db(storage, |db| {
+        db.save_hoyolab_account(&updated)
+            .map_err(|error| AuthError::Storage(error.to_string()))
+    })?;
     Ok(token)
 }
 
@@ -463,7 +476,10 @@ async fn overview(
         total_days: overview.info.total_sign_day,
         checked_at: chrono::Utc::now().timestamp_millis(),
     };
-    with_db(storage, |db| db.save_hoyolab_signin(&account.mid, &record))?;
+    with_db(storage, |db| {
+        db.save_hoyolab_signin(&account.mid, &record)
+            .map_err(|error| AuthError::Storage(error.to_string()))
+    })?;
     Ok(overview)
 }
 

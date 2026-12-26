@@ -249,7 +249,7 @@ fn the_page_gets_errors_and_the_account_without_tokens() {
         logged_in_at: 1000,
     };
     db.save_hoyolab_account(&account).unwrap();
-    assert_eq!(signed_in(&mut db), Err(AuthError::NoRole));
+    assert!(matches!(signed_in(&mut db), Err(AuthError::NoRole)));
 
     let role = HoyolabRole {
         game_uid: "100000001".to_owned(),

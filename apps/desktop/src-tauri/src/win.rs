@@ -9,6 +9,7 @@ pub mod credentials;
 pub mod grant;
 pub mod input;
 pub mod instance;
+pub mod process;
 pub mod screen;
 pub mod shell;
 pub mod starward;

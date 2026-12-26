@@ -161,6 +161,16 @@ pub fn open_game(exe: &Path, owner: Option<isize>) -> Result<u32, ElevateError> 
     execute(exe, "", owner, SW_SHOWNORMAL, "open", exe.parent()).map(|game| game.pid)
 }
 
+/// As [`open_game`], with the Unity command line `parameters` the game is
+/// given.
+pub fn open_game_with(
+    exe: &Path,
+    parameters: &str,
+    owner: Option<isize>,
+) -> Result<u32, ElevateError> {
+    execute(exe, parameters, owner, SW_SHOWNORMAL, "open", exe.parent()).map(|game| game.pid)
+}
+
 /// Lets process `pid` bring its window to the front, which this app may do as
 /// long as its own is there.
 pub fn allow_foreground(pid: u32) {
