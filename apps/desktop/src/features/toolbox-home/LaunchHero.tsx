@@ -22,19 +22,6 @@ export function enhancements(settings: LaunchSettings) {
   return [settings.islandEnabled, settings.autopickupEnabled, settings.skillCdEnabled]
 }
 
-export function displayMode(settings: LaunchSettings) {
-  return settings.exclusive ? "exclusive" : settings.borderless ? "borderless" : "fullscreen"
-}
-
-/** The settings with one display mode on and the others off. */
-export function withDisplayMode(mode: string): Partial<LaunchSettings> {
-  return {
-    fullscreen: mode === "fullscreen",
-    borderless: mode === "borderless",
-    exclusive: mode === "exclusive",
-  }
-}
-
 /**
  * The card at the top: the game, where it is and whether it runs, the start
  * and end buttons, and what the start will load; under it, what is wrong

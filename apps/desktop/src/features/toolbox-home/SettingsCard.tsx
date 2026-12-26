@@ -20,7 +20,6 @@ import { AutopickupTab, IslandTab, SkillCdTab } from "./EnhanceTabs"
 import { errorText } from "./errors"
 import { NumberInput, PathInput, TextInput } from "./fields"
 import { Cell, Group, ToggleCell } from "./groups"
-import { displayMode, withDisplayMode } from "./LaunchHero"
 
 const t = text.toolbox
 const s = t.settings
@@ -146,83 +145,108 @@ export function SettingsCard() {
 }
 
 /** A number field narrow enough for two of them, with their switches, in one three-column cell. */
-const SHORT_NUMBER = "w-14"
+const SHORT_NUMBER = "w-24"
 
 function OptionsTab({ draft, schemes, set }: Editor) {
   const settings = draft.launch
+  const choice = (title: string, checked: boolean, onChange: (on: boolean) => void) => (
+    <span className="flex items-center gap-2 text-[13px]">
+      <ToggleSwitch title={title} checked={checked} onChange={onChange} />
+      <span>{title}</span>
+    </span>
+  )
   return (
     <Rows>
-      <Group title={s.groups.picture} className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        <Cell title={s.displayMode} hint={s.displayModeHint}>
-          <Segmented
-            label={s.displayMode}
-            size="s"
-            value={displayMode(settings)}
-            options={(["fullscreen", "borderless", "exclusive"] as const).map(mode => ({
-              value: mode,
-              label: s.modes[mode],
-            }))}
-            onPick={mode => set(withDisplayMode(mode))}
-          />
-        </Cell>
-        <Cell title={s.resolution} hint={s.resolutionHint}>
-          <ToggleSwitch
-            title={s.width}
-            checked={settings.widthEnabled}
-            onChange={widthEnabled => set({ widthEnabled })}
-          />
-          <NumberInput
-            value={settings.screenWidth}
-            label={s.width}
-            min={320}
-            max={16384}
-            disabled={!settings.widthEnabled}
-            className={SHORT_NUMBER}
-            onCommit={screenWidth => set({ screenWidth })}
-          />
-          <span aria-hidden className="text-[13px] text-muted">
-            ×
+      <Group title={s.groups.picture} className="grid-cols-1 gap-y-4">
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+          <span className="flex w-28 flex-none flex-col gap-0.5">
+            <span className="text-[12px] text-muted" title={s.displayModeHint}>
+              {s.displayMode}
+            </span>
           </span>
-          <ToggleSwitch
-            title={s.height}
-            checked={settings.heightEnabled}
-            onChange={heightEnabled => set({ heightEnabled })}
-          />
-          <NumberInput
-            value={settings.screenHeight}
-            label={s.height}
-            min={200}
-            max={16384}
-            disabled={!settings.heightEnabled}
-            className={SHORT_NUMBER}
-            onCommit={screenHeight => set({ screenHeight })}
-          />
-        </Cell>
-        <Cell title={s.monitor} hint={s.monitorHint}>
-          <ToggleSwitch
-            title={s.monitor}
-            checked={settings.monitorEnabled}
-            onChange={monitorEnabled => set({ monitorEnabled })}
-          />
-          <NumberInput
-            value={settings.monitor}
-            label={s.monitor}
-            min={1}
-            max={64}
-            disabled={!settings.monitorEnabled}
-            className={SHORT_NUMBER}
-            onCommit={monitor => set({ monitor })}
-          />
-        </Cell>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2">
+            {choice(s.modes.fullscreen, settings.fullscreen, fullscreen => set({ fullscreen }))}
+            {choice(s.modes.borderless, settings.borderless, borderless => set({ borderless }))}
+            {choice(s.modes.exclusive, settings.exclusive, exclusive => set({ exclusive }))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+          <span className="w-28 flex-none text-[12px] text-muted" title={s.resolutionHint}>
+            {s.resolution}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="flex items-center gap-2 text-[13px]">
+              <ToggleSwitch
+                title={s.width}
+                checked={settings.widthEnabled}
+                onChange={widthEnabled => set({ widthEnabled })}
+              />
+              <span>{s.width}</span>
+            </span>
+            <NumberInput
+              value={settings.screenWidth}
+              label={s.width}
+              min={320}
+              max={16384}
+              disabled={!settings.widthEnabled}
+              className={SHORT_NUMBER}
+              onCommit={screenWidth => set({ screenWidth })}
+            />
+            <span aria-hidden className="text-[13px] text-muted">
+              ×
+            </span>
+            <span className="flex items-center gap-2 text-[13px]">
+              <ToggleSwitch
+                title={s.height}
+                checked={settings.heightEnabled}
+                onChange={heightEnabled => set({ heightEnabled })}
+              />
+              <span>{s.height}</span>
+            </span>
+            <NumberInput
+              value={settings.screenHeight}
+              label={s.height}
+              min={200}
+              max={16384}
+              disabled={!settings.heightEnabled}
+              className={SHORT_NUMBER}
+              onCommit={screenHeight => set({ screenHeight })}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <span className="w-28 flex-none text-[12px] text-muted" title={s.monitorHint}>
+            {s.monitor}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <ToggleSwitch
+              title={s.monitor}
+              checked={settings.monitorEnabled}
+              onChange={monitorEnabled => set({ monitorEnabled })}
+            />
+            <NumberInput
+              value={settings.monitor}
+              label={s.monitor}
+              min={1}
+              max={64}
+              disabled={!settings.monitorEnabled}
+              className={SHORT_NUMBER}
+              onCommit={monitor => set({ monitor })}
+            />
+          </div>
+        </div>
       </Group>
-      <Group title={s.groups.server} className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        <Cell title={s.scheme} hint={s.schemeHint} className="min-w-0">
+      <Group title={s.groups.server} className="grid-cols-1 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <span className="w-28 flex-none text-[12px] text-muted" title={s.schemeHint}>
+            {s.scheme}
+          </span>
           <LabeledSelect
             label={s.scheme}
             size="s"
             value={settings.scheme}
             fitList
-            className="w-full min-w-0"
+            className="min-w-0 flex-1"
             options={[
               { value: "", label: s.schemeKeep },
               ...schemes.map(scheme => ({
@@ -233,32 +257,40 @@ function OptionsTab({ draft, schemes, set }: Editor) {
             ]}
             onChange={scheme => set({ scheme })}
           />
-        </Cell>
-        <Cell title={s.platform} hint={s.platformHint}>
-          <ToggleSwitch
-            title={s.platform}
-            checked={settings.platformEnabled}
-            onChange={platformEnabled => set({ platformEnabled })}
-          />
-          <Segmented
-            label={s.platform}
-            size="s"
-            disabled={!settings.platformEnabled}
-            value={settings.platformType === "ANDROID" ? "ANDROID" : "PC"}
-            options={(["PC", "ANDROID"] as const).map(value => ({
-              value,
-              label: s.platforms[value],
-            }))}
-            onPick={platformType => set({ platformType })}
-          />
-        </Cell>
-        <Cell title={s.touch}>
-          <ToggleSwitch
-            title={s.touch}
-            checked={settings.usingTouchScreen}
-            onChange={usingTouchScreen => set({ usingTouchScreen })}
-          />
-        </Cell>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <span className="w-28 flex-none text-[12px] text-muted" title={s.platformHint}>
+            {s.platform}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <ToggleSwitch
+              title={s.platform}
+              checked={settings.platformEnabled}
+              onChange={platformEnabled => set({ platformEnabled })}
+            />
+            <Segmented
+              label={s.platform}
+              size="s"
+              disabled={!settings.platformEnabled}
+              value={settings.platformType === "ANDROID" ? "ANDROID" : "PC"}
+              options={(["PC", "ANDROID"] as const).map(value => ({
+                value,
+                label: s.platforms[value],
+              }))}
+              onPick={platformType => set({ platformType })}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <span className="w-28 flex-none text-[12px] text-muted">{s.touch}</span>
+          <div className="flex min-w-0 flex-1 items-center">
+            <ToggleSwitch
+              title={s.touch}
+              checked={settings.usingTouchScreen}
+              onChange={usingTouchScreen => set({ usingTouchScreen })}
+            />
+          </div>
+        </div>
       </Group>
     </Rows>
   )

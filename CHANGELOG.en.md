@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The Home launch settings sit in compact groups, related options on one line.
+- Display mode uses three independent switches, resolution fields are wide enough to read, and the touchscreen switch lines up with the others.
 - Without a BBS account, Home no longer keeps a QR code on show; "Scan to sign in" opens it in a dialog, and switching accounts uses the same dialog.
 - The scan and cookie sign-in buttons sit in the launch card before Start, and the sign-in code has the quiet zone a phone needs to read it.
 

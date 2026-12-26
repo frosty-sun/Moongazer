@@ -6,7 +6,7 @@ import { text } from "@/i18n"
 import { DEFAULT_LAUNCH_SETTINGS } from "@/lib/backend/toolbox"
 import { phaseLabel, todaysReward } from "./AccountCard"
 import { errorText } from "./errors"
-import { enhancements, withDisplayMode } from "./LaunchHero"
+import { enhancements } from "./LaunchHero"
 
 const t = text.toolbox
 
@@ -23,13 +23,7 @@ it("says what a start needs in the player's words, keeping what only the backend
   )
 })
 
-it("turns the three display flags into one choice and back", () => {
-  expect(withDisplayMode("borderless")).toEqual({
-    fullscreen: false,
-    borderless: true,
-    exclusive: false,
-  })
-  expect(withDisplayMode("fullscreen").fullscreen).toBe(true)
+it("reports which enhancements a start will apply", () => {
   expect(enhancements({ ...DEFAULT_LAUNCH_SETTINGS, skillCdEnabled: true })).toEqual([
     false,
     false,

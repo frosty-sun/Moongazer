@@ -24,6 +24,8 @@ export function QrCode({ value, size, label }: Props) {
     const pixels = total * scale
     element.width = pixels
     element.height = pixels
+    element.style.width = `${pixels / ratio}px`
+    element.style.height = `${pixels / ratio}px`
     const context = element.getContext("2d")
     if (!context) return
     context.fillStyle = "#fff"
@@ -38,7 +40,7 @@ export function QrCode({ value, size, label }: Props) {
       ref={canvas}
       role="img"
       aria-label={label}
-      style={{ width: pixels / ratio, height: pixels / ratio }}
+      style={{ width: size, height: size }}
       className="rounded-[8px]"
     />
   )
