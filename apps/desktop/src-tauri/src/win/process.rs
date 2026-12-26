@@ -11,7 +11,6 @@ use std::ptr::null;
 use std::time::Duration;
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, WAIT_TIMEOUT};
-use windows_sys::core::BOOL;
 use windows_sys::Win32::System::Memory::{
     CreateFileMappingW, FILE_MAP_READ, FILE_MAP_WRITE, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile,
     PAGE_READWRITE, UnmapViewOfFile,
@@ -26,6 +25,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetForegroundWindow, GetWindowTextLengthW, GetWindowThreadProcessId,
     IsWindowVisible, SW_SHOWNORMAL,
 };
+use windows_sys::core::BOOL;
 
 use super::wide;
 

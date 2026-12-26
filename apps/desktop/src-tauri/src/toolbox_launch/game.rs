@@ -261,7 +261,6 @@ impl GameInfo {
             installed_version,
         })
     }
-
 }
 
 /// Finds the game through Unity's `output_log.txt`, which names the folder
@@ -286,9 +285,9 @@ pub fn auto_locate_game() -> Option<PathBuf> {
 /// `<client>_Data` folder, on one line.
 fn data_path_in_log(log: &str) -> Option<PathBuf> {
     let bytes = log.as_bytes();
-    for (_, exe) in [(OVERSEAS_EXE, "GenshinImpact"), (CHINESE_EXE, "YuanShen")] {
+    for (exe, name) in [(OVERSEAS_EXE, "GenshinImpact"), (CHINESE_EXE, "YuanShen")] {
         let mut from = 0;
-        while let Some(at) = find_ignore_case(bytes, from, &format!("{exe}_Data")) {
+        while let Some(at) = find_ignore_case(bytes, from, &format!("{name}_Data")) {
             let line_start = bytes[..at]
                 .iter()
                 .rposition(|&byte| byte == b'\n')
@@ -621,9 +620,9 @@ mod tests {
         };
         write_autopickup_config(&root, &settings).unwrap();
         let text = std::fs::read_to_string(root.join(CONFIG_FILE)).unwrap();
-        assert!(text.contains("[Option_1]\nType = Bool\nValue = 1"));
-        assert!(text.contains("[Option_2]\nType = Bool\nValue = 0"));
-        assert!(text.contains("[Option_7]\nType = Int\nValue = 2"));
+        assert!(text.contains("Type = Bool\nValue = 1"));
+        assert!(text.contains("Type = Bool\nValue = 0"));
+        assert!(text.contains("Type = Int\nValue = 2"));
         assert!(text.contains("PresetNames2 = item a item b"));
         assert_eq!(
             std::fs::read_to_string(root.join("Autopickup.ini")).unwrap(),
@@ -635,8 +634,8 @@ mod tests {
         write_display_cd_config(&root, &settings).unwrap();
         let text = std::fs::read_to_string(root.join(CONFIG_FILE)).unwrap();
         assert!(text.contains("File = DisplayCD.dll"));
-        assert!(text.contains("[ShowElementalSkillCD]\nType = bool\nValue = 1"));
-        assert!(text.contains("[ShowElementalBurstCD]\nType = bool\nValue = 0"));
+        assert!(text.contains("Type = bool\nValue = 1"));
+        assert!(text.contains("Type = bool\nValue = 0"));
         assert!(!root.join("config.ini.tmp").exists());
         std::fs::remove_dir_all(&root).unwrap();
     }

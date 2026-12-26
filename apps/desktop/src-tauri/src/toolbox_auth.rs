@@ -29,8 +29,7 @@ impl ToolboxAuth {
 }
 
 /// Why a toolbox request failed, as the page gets it.
-#[derive(Debug, PartialEq, Eq, Serialize)]
-#[serde(tag = "kind", content = "message", rename_all = "camelCase")]
+#[derive(Debug, PartialEq, Eq)]
 pub enum AuthError {
     /// The database could not be opened or written.
     Storage(String),
@@ -48,6 +47,38 @@ pub enum AuthError {
     NoRole,
     /// The pasted cookie lacks the stoken, the account id or the mid.
     InvalidCookie,
+}
+
+impl Serialize for AuthError {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeMap;
+        let mut map = serializer.serialize_map(None)?;
+        let kind = match self {
+            Self::Storage(_) => "storage",
+            Self::Request(_) => "request",
+            Self::Remote { .. } => "remote",
+            Self::LoginExpired => "loginExpired",
+            Self::RiskCheck => "riskCheck",
+            Self::NotLoggedIn => "notLoggedIn",
+            Self::NoRole => "noRole",
+            Self::InvalidCookie => "invalidCookie",
+        };
+        map.serialize_entry("kind", kind)?;
+        match self {
+            Self::Storage(message) | Self::Request(message) => {
+                map.serialize_entry("message", message)?;
+            }
+            Self::Remote { message, retcode } => {
+                map.serialize_entry("message", message)?;
+                map.serialize_entry("retcode", retcode)?;
+            }
+            _ => {}
+        }
+        map.end()
+    }
 }
 
 impl From<anyhow::Error> for AuthError {

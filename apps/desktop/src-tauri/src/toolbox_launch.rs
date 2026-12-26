@@ -311,10 +311,9 @@ fn scan() -> Option<Vec<Running>> {
 
 fn status(inner: &Inner, processes: Option<&[Running]>) -> GameStatus {
     // Without a scan the game this app started is still trusted.
-    let run_alive = inner
-        .run
-        .as_ref()
-        .is_some_and(|run| processes.is_none_or(|ps| ps.iter().any(|found| found.pid == run.pid)));
+    let run_alive = inner.run.as_ref().is_some_and(|run| {
+        processes.is_none_or(|ps| ps.is_empty() || ps.iter().any(|found| found.pid == run.pid))
+    });
     let oldest = processes.and_then(|ps| {
         ps.iter()
             .min_by_key(|found| found.started_ms.unwrap_or(u64::MAX))

@@ -294,8 +294,11 @@ fn xxh64(input: &[u8]) -> u64 {
             v4 = round(v4, read(rest, 24));
             rest = &rest[32..];
         }
-        let mut merged =
-            v1.rotate_left(1) + v2.rotate_left(7) + v3.rotate_left(12) + v4.rotate_left(18);
+        let mut merged = v1
+            .rotate_left(1)
+            .wrapping_add(v2.rotate_left(7))
+            .wrapping_add(v3.rotate_left(12))
+            .wrapping_add(v4.rotate_left(18));
         for v in [v1, v2, v3, v4] {
             merged ^= round(0, v);
             merged = merged.wrapping_mul(P1).wrapping_add(P4);

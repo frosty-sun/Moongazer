@@ -237,7 +237,7 @@ mod tests {
             content
                 .island(None)
                 .unwrap()
-                .ends_with("UnlockerIsland_7.10.0.dll")
+                .ends_with("Snap.Hutao.Remastered.UnlockerIsland_7.10.0.dll")
         );
         assert!(
             content

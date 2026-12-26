@@ -28,6 +28,7 @@ const APP_VERSION: &str = "2.119.0";
 const UA_CN: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) miHoYoBBS/2.119.0";
 const UA_MOBILE: &str = "Mozilla/5.0 (Linux; Android 15) Mobile miHoYoBBS/2.119.0";
 const UA_PASSPORT: &str = "Mozilla/5.0 (Linux; Android 12) Mobile miHoYoBBS/2.119.0";
+#[cfg(windows)]
 const UA_HOYO: &str = "HYPContainer/1.1.4.133";
 
 const SALT_K2: &str = "24cf11fb14a84f0683e7cadf7c788ba2";
@@ -36,6 +37,7 @@ const SALT_PASSPORT: &str = "JwYDpKvLj6MrMqqYU6jTKF17KNO2PXoS";
 
 const PASSPORT_APP_ID: &str = "bll8iq97cem8";
 const PASSPORT_SDK_VERSION: &str = "2.44.0";
+#[cfg(windows)]
 const QR_APP_ID: &str = "ddxf5dufpuyo";
 
 const CREATE_QR: &str = "https://passport-api.mihoyo.com/account/ma-cn-passport/app/createQRLogin";
@@ -45,6 +47,7 @@ const EXCHANGE_TOKEN: &str = "https://passport-api.mihoyo.com/account/ma-cn-sess
 const USER_FULL_INFO: &str = "https://bbs-api.miyoushe.com/user/api/getUserFullInfo";
 const GAME_ROLES: &str = "https://api-takumi.miyoushe.com/binding/api/getUserGameRolesByStoken";
 /// The verifier's ticket the mainland game takes instead of a login.
+#[cfg(windows)]
 const AUTH_TICKET: &str =
     "https://passport-api.mihoyo.com/account/ma-cn-verifier/app/createAuthTicketByGameBiz";
 const LUNA_INFO: &str = "https://api-takumi.mihoyo.com/event/luna/info";
@@ -361,7 +364,11 @@ pub(super) fn passport_headers(signature: Option<String>) -> Vec<(&'static str, 
 }
 
 /// The BBS web API's headers, with the `cookie` of a signed-in account.
-pub(super) fn bbs_headers(ua: &'static str, client_type: &str, cookie: String) -> Vec<(&'static str, String)> {
+pub(super) fn bbs_headers(
+    ua: &'static str,
+    client_type: &str,
+    cookie: String,
+) -> Vec<(&'static str, String)> {
     let headers = vec![
         ("User-Agent", ua.to_owned()),
         ("Accept", "application/json".to_owned()),
@@ -498,6 +505,7 @@ pub async fn fetch_roles(
 
 /// A `login_auth_ticket` for the role, which signs the mainland game in
 /// without the login screen. The ticket is good for one start and is not kept.
+#[cfg(windows)]
 pub async fn create_auth_ticket(
     client: &Client,
     account: &HoyolabAccount,

@@ -54,7 +54,7 @@ export const toolbox = {
     notLoggedIn: "尚未登录米游社。",
     noRole: "米游社账号下没有原神角色。",
     loginExpired: "米游社登录已过期，请重新登录。",
-    riskCheck: "米游社要求进行安全验证，请在米游社 App 中完成。",
+    riskCheck: "米游社要求完成额外验证，请在米游社 App 中处理后重试。",
     invalidCookie: "Cookie 中缺少 stoken、account_id 或 mid，请从米游社网页重新复制。",
     qrExpired: "二维码已过期，请刷新后重试。",
     request: "米游社请求失败，请检查网络后重试。",
