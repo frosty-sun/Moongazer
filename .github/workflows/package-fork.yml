@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Capybara_sea
+
+# Builds the fork's Windows installer and portable zip on GitHub's runners.
+# The upstream release workflow signs artifacts with the maintainer's key.
+# A fork has no such key, so this produces clearly unsigned artifacts instead
+# and leaves them on the workflow run. Run it from Actions -> Run workflow.
+
+name: Package fork (Windows)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: "1.100.0"
+  RUSTUP_AUTO_INSTALL: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    name: Build unsigned installer and portable zip
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and package, unsigned
+        run: cargo xtask dist --no-sign
+      - name: Record SHA-256 checksums for the uploaded files
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:CARGO_TARGET_DIR "dist/v0.8.4"
+          Get-ChildItem -LiteralPath $dir -File | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $($_.Path | Split-Path -Leaf)" } |
+            Tee-Object -FilePath "$dir/SHA256SUMS.fork.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Moongazer-toolbox-windows-x64
+          path: ${{ env.CARGO_TARGET_DIR }}/dist/v0.8.4/
+          if-no-files-found: error
+          retention-days: 14
