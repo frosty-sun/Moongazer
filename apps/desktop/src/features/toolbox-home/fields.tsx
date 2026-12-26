@@ -28,7 +28,9 @@ type SettingProps = {
 
 export function Setting({ title, hint, error, className, children }: SettingProps) {
   return (
-    <div className={`flex min-h-12 items-center justify-between gap-6 py-3 ${className ?? ""}`}>
+    <div
+      className={`flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 ${className ?? ""}`}
+    >
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm">{title}</span>
         {hint && <span className="text-[12px] text-muted">{hint}</span>}

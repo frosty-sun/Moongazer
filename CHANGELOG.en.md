@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Home starts the game with every launch setting, and signs in to the miHoYo BBS for the daily sign-in.
 
+### Fixed
+
+- Labels and inputs in the Home launch settings no longer squeeze or overlap in two narrow columns.
+
 ### Removed
 
 - The events, latest snapshot, play time and notices on Home.

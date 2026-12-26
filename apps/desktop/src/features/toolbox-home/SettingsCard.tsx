@@ -37,9 +37,13 @@ export type Editor = {
   setConfig: (patch: Partial<LaunchConfig>) => void
 }
 
-/** Two columns of rows on a wide window, one below the other on a narrow one. */
+/**
+ * Rows that belong together, one below the other. The settings sit beside
+ * the account card, so a second column would squeeze long labels and
+ * controls such as the server scheme and paths.
+ */
 export function Columns({ children }: { children: ReactNode }) {
-  return <div className="grid gap-x-8 gap-y-3 lg:grid-cols-2">{children}</div>
+  return <div className="grid grid-cols-1 gap-y-3">{children}</div>
 }
 
 /** A bare switch, for a row whose control is more than the switch. */
