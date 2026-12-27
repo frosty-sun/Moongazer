@@ -52,6 +52,20 @@ fn qr_login_uses_the_hoyo_container_headers() {
 }
 
 #[test]
+fn the_short_ds_signature_has_no_body_or_query_fields() {
+    assert_eq!(
+        md5_hex("salt=fakesalt&t=1700000000&r=ab12cd"),
+        "dc48dfedfc559663f48949f026879363"
+    );
+    let value = ds("fakesalt");
+    let parts: Vec<&str> = value.split(',').collect();
+    assert_eq!(parts.len(), 3);
+    let t = parts[0];
+    let r = parts[1];
+    assert_eq!(parts[2], md5_hex(&format!("salt=fakesalt&t={t}&r={r}")));
+}
+
+#[test]
 fn random_parts_have_their_lengths_and_differ() {
     for len in [6, 32, 53] {
         let value = random_hex(len);

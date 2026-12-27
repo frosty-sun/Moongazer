@@ -283,7 +283,8 @@ pub(super) fn ds_check(salt: &str, t: i64, r: &str, body: &str, query: &str) -> 
 pub(super) fn ds(salt: &str) -> String {
     let t = now();
     let r = random_hex(6);
-    let check = ds_check(salt, t, &r, "", "");
+    // BBS GET requests use the short signature without body or query fields.
+    let check = md5_hex(&format!("salt={salt}&t={t}&r={r}"));
     format!("{t},{r},{check}")
 }
 
