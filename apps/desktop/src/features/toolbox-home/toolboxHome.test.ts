@@ -49,13 +49,13 @@ it("names the reward of the day: today's once signed, else the next one", () => 
 })
 
 it("shows one block per material using every separator the plugin accepts", () => {
-  expect(blacklistItems("异界生命核 混沌炉心,甜甜花;薄荷|塞西莉亚花\n风车菊")).toEqual([
-    "异界生命核",
-    "混沌炉心",
-    "甜甜花",
-    "薄荷",
-    "塞西莉亚花",
-    "风车菊",
+  expect(blacklistItems("alpha beta,gamma;delta|epsilon\nzeta")).toEqual([
+    "alpha",
+    "beta",
+    "gamma",
+    "delta",
+    "epsilon",
+    "zeta",
   ])
   expect(blacklistItems("  \n,;| ")).toEqual([])
 })
