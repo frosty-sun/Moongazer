@@ -7,7 +7,6 @@ import { useEffect, useState } from "react"
 import { CardHeader } from "@/components/CardHeader"
 import { LabeledSelect } from "@/components/LabeledSelect"
 import { Notice } from "@/components/Notice"
-import { Panel } from "@/components/Panel"
 import { QrCode } from "@/components/QrCode"
 import { StatusDot, type Tone } from "@/components/StatusDot"
 import { Switch } from "@/components/Switch"
@@ -20,7 +19,6 @@ import { CookieDialog } from "./CookieDialog"
 import { errorText } from "./errors"
 
 const a = text.toolbox.account
-const INSET = "glass-inset rounded-[12px] bg-surface-secondary px-3 py-2"
 
 /** The day's reward: the one signed today, else the one the next sign-in gives. */
 export function todaysReward(overview: SigninOverview) {
@@ -103,7 +101,7 @@ function Member({ account }: { account: Account }) {
     else if (outcome === "alreadySigned") toast(a.alreadyToast, { variant: "default" })
   }
   return (
-    <Panel className="gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       <CardHeader title={a.title}>
         <Button variant="ghost" size="sm" className="btn-s gap-1.5" onPress={() => setRescan(true)}>
           <QrIcon aria-hidden className="size-3.5" />
@@ -139,56 +137,79 @@ function Member({ account }: { account: Account }) {
       ) : (
         <Notice tone="warn" title={a.noGenshinRole} />
       )}
-      <span aria-hidden className="h-px bg-(--separator)" />
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[14px]">
-          <CalendarCheck aria-hidden className="size-4 text-muted" />
-          {a.signin}
-        </span>
-        <StatusDot tone={signTone} halo>
-          {signLabel}
-        </StatusDot>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label={a.totalDays} value={info?.totalSignDay ?? null} />
-        <Stat label={a.missed} value={info?.signCntMissed ?? null} />
-      </div>
-      <div className="flex items-center justify-between gap-3 text-[12px]">
-        <span className="text-muted">{a.todayReward}</span>
-        <Tip
-          bubbleClassName="w-[280px]"
-          content={
-            overview && overview.rewards.length > 0 ? (
-              <ol className="flex flex-col gap-1">
-                {overview.rewards
-                  .map((reward, day) => ({ ...reward, day: day + 1 }))
-                  .map(r => (
-                    <li key={r.day} className="flex justify-between gap-3">
-                      <span className="tabular text-muted">{r.day}</span>
-                      <span>{a.reward(r.name, r.count)}</span>
-                    </li>
-                  ))}
-              </ol>
-            ) : undefined
-          }
-        >
-          <span className="tabular">
-            {reward ? a.reward(reward.name, reward.count) : a.noReward}
+      <div className="flex flex-col gap-2.5 rounded-[12px] bg-surface-secondary px-3 py-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-[13px] font-medium">
+            <CalendarCheck aria-hidden className="size-4 text-muted" />
+            {a.signin}
           </span>
-        </Tip>
+          <StatusDot tone={signTone} halo>
+            {signLabel}
+          </StatusDot>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+          <span>
+            <span className="text-muted">{a.totalDays}</span>
+            <b className="tabular mx-1 text-[15px] font-semibold">{info?.totalSignDay ?? "—"}</b>
+            <span className="text-muted">{a.days}</span>
+          </span>
+          <span>
+            <span className="text-muted">{a.missed}</span>
+            <b className="tabular mx-1 text-[15px] font-semibold">{info?.signCntMissed ?? "—"}</b>
+            <span className="text-muted">{a.days}</span>
+          </span>
+          <Tip
+            bubbleClassName="w-[280px]"
+            content={
+              overview && overview.rewards.length > 0 ? (
+                <ol className="flex flex-col gap-1">
+                  {overview.rewards
+                    .map((reward, day) => ({ ...reward, day: day + 1 }))
+                    .map(r => (
+                      <li key={r.day} className="flex justify-between gap-3">
+                        <span className="tabular text-muted">{r.day}</span>
+                        <span>{a.reward(r.name, r.count)}</span>
+                      </li>
+                    ))}
+                </ol>
+              ) : undefined
+            }
+          >
+            <span className="ml-auto tabular text-muted">
+              {reward ? a.reward(reward.name, reward.count) : a.noReward}
+            </span>
+          </Tip>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            className="btn-s gap-1.5"
+            isDisabled={signinBusy || info?.isSign === true || role === undefined}
+            onPress={() => void signNow()}
+          >
+            {signinBusy ? (
+              <LoaderCircle
+                aria-hidden
+                className="size-4 animate-spin motion-reduce:animate-none"
+              />
+            ) : (
+              <CalendarCheck aria-hidden className="size-4" />
+            )}
+            {signinBusy ? a.signing : a.signNow}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="btn-s ml-auto gap-1.5"
+            isDisabled={signinBusy}
+            onPress={() => void useToolboxStore.getState().checkSignin(false)}
+          >
+            <RefreshCw aria-hidden className="size-3.5" />
+            {a.reload}
+          </Button>
+        </div>
       </div>
-      <Button
-        variant="primary"
-        isDisabled={signinBusy || info?.isSign === true || role === undefined}
-        onPress={() => void signNow()}
-      >
-        {signinBusy ? (
-          <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <CalendarCheck aria-hidden className="size-4" />
-        )}
-        {signinBusy ? a.signing : a.signNow}
-      </Button>
       {signinError && <Notice tone="err" title={errorText(signinError)} />}
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2 text-[13px]">
@@ -205,11 +226,10 @@ function Member({ account }: { account: Account }) {
           variant="ghost"
           size="sm"
           className="btn-s gap-1.5"
-          isDisabled={signinBusy}
-          onPress={() => void useToolboxStore.getState().checkSignin(false)}
+          onPress={() => void useToolboxStore.getState().logout()}
         >
-          <RefreshCw aria-hidden className="size-3.5" />
-          {a.reload}
+          <LogOut aria-hidden className="size-3.5" />
+          {a.logout}
         </Button>
       </div>
       <span aria-hidden className="h-px bg-(--separator)" />
@@ -229,16 +249,7 @@ function Member({ account }: { account: Account }) {
           }
         />
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="btn-s gap-1.5 self-start text-muted"
-        onPress={() => void useToolboxStore.getState().logout()}
-      >
-        <LogOut aria-hidden className="size-3.5" />
-        {a.logout}
-      </Button>
-    </Panel>
+    </div>
   )
 }
 
@@ -250,20 +261,6 @@ function Avatar({ name }: { name: string }) {
     >
       {Array.from(name)[0] ?? ""}
     </span>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: number | null }) {
-  return (
-    <div className={`flex flex-col gap-0.5 ${INSET}`}>
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="tabular text-[20px] leading-tight font-semibold">
-        {value ?? "—"}
-        {value !== null && (
-          <span className="ml-1 text-[12px] font-normal text-muted">{a.days}</span>
-        )}
-      </span>
-    </div>
   )
 }
 

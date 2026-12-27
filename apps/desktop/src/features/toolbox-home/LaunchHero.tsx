@@ -12,7 +12,7 @@ import { text } from "@/i18n"
 import type { LaunchSettings } from "@/lib/backend/toolbox"
 import { useElevationStore } from "@/stores/elevationStore"
 import { useToolboxStore } from "@/stores/toolboxStore"
-import { GuestSignInActions } from "./AccountCard"
+import { AccountCard, GuestSignInActions } from "./AccountCard"
 import { errorText, needsElevation } from "./errors"
 
 const t = text.toolbox
@@ -40,6 +40,7 @@ export function LaunchHero() {
   const loadError = useToolboxStore(s => s.loadError)
   const statusError = useToolboxStore(s => s.statusError)
   const elevationAvailable = useElevationStore(s => s.status?.available ?? true)
+  const account = useToolboxStore(s => s.auth?.account ?? null)
   const game = view?.game ?? null
   const settings = draft?.launch ?? null
   const running = status?.running === true
@@ -66,116 +67,134 @@ export function LaunchHero() {
   const count = settings ? enhancements(settings).filter(Boolean).length : 0
 
   return (
-    <Panel className="gap-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <img
-          src={iconUrl}
-          alt=""
-          width={56}
-          height={56}
-          className="pointer-events-none size-14 flex-none rounded-[16px]"
-        />
-        <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
-          <StatusDot tone={state.tone} halo>
-            {state.label}
-          </StatusDot>
-          <h2 className="font-semibold text-[24px] leading-[1.3] tracking-[0.04em]">{t.game}</h2>
-          <div className="flex flex-wrap gap-x-2 text-[12px] text-muted">
-            {[scheme ?? region, version, game ? t.path : t.pathUnset]
-              .filter(Boolean)
-              .map((line, i) => (
-                <span key={line} className="flex gap-x-2">
-                  {i > 0 && <span aria-hidden>·</span>}
-                  {line}
-                </span>
-              ))}
-          </div>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <GuestSignInActions />
-            <LaunchButton
-              running={running}
-              loading={loading}
-              launching={launching}
-              here={status?.launchedHere ?? false}
-              stopping={stopping}
+    <Panel className="gap-0">
+      <div
+        className={account ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : "grid grid-cols-1"}
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <img
+              src={iconUrl}
+              alt=""
+              width={56}
+              height={56}
+              className="pointer-events-none size-14 flex-none rounded-[16px]"
             />
+            <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
+              <StatusDot tone={state.tone} halo>
+                {state.label}
+              </StatusDot>
+              <h2 className="font-semibold text-[24px] leading-[1.3] tracking-[0.04em]">
+                {t.game}
+              </h2>
+              <div className="flex flex-wrap gap-x-2 text-[12px] text-muted">
+                {[scheme ?? region, version, game ? t.path : t.pathUnset]
+                  .filter(Boolean)
+                  .map((line, i) => (
+                    <span key={line} className="flex gap-x-2">
+                      {i > 0 && <span aria-hidden>·</span>}
+                      {line}
+                    </span>
+                  ))}
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <GuestSignInActions />
+                <LaunchButton
+                  running={running}
+                  loading={loading}
+                  launching={launching}
+                  here={status?.launchedHere ?? false}
+                  stopping={stopping}
+                />
+              </div>
+              <span className="text-[12px] text-muted">
+                {count > 0 ? t.apply(count) : t.applyNone}
+              </span>
+            </div>
           </div>
-          <span className="text-[12px] text-muted">{count > 0 ? t.apply(count) : t.applyNone}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {settings && (
+              <>
+                <Tag
+                  tone={settings.islandEnabled ? "ok" : "default"}
+                  outline={!settings.islandEnabled}
+                >
+                  {t.enhancements.island}
+                </Tag>
+                <Tag
+                  tone={settings.autopickupEnabled ? "ok" : "default"}
+                  outline={!settings.autopickupEnabled}
+                >
+                  {t.enhancements.autopickup}
+                </Tag>
+                <Tag
+                  tone={settings.skillCdEnabled ? "ok" : "default"}
+                  outline={!settings.skillCdEnabled}
+                >
+                  {t.enhancements.cd}
+                </Tag>
+              </>
+            )}
+            <span className="ml-auto flex gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="btn-s"
+                isDisabled={finding !== null}
+                onPress={() => void useToolboxStore.getState().locate()}
+              >
+                {finding === "locate" ? t.locating : t.locate}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="btn-s"
+                isDisabled={finding !== null}
+                onPress={() => void useToolboxStore.getState().choose()}
+              >
+                {finding === "choose" ? t.locating : t.changePath}
+              </Button>
+            </span>
+          </div>
+          <PathLine path={draft?.gamePath ?? ""} error={view?.gameError ?? null} />
+          {settings && enhancements(settings).some(Boolean) && status && !status.elevated && (
+            <Notice
+              tone="warn"
+              title={t.needsElevation}
+              actions={
+                elevationAvailable ? (
+                  <RestartElevated />
+                ) : (
+                  <span className="text-[12px] text-muted">{t.elevationUnavailable}</span>
+                )
+              }
+            />
+          )}
+          {launchError && (
+            <Notice
+              tone="err"
+              title={errorText(launchError)}
+              actions={needsElevation(launchError) ? <RestartElevated /> : undefined}
+            />
+          )}
+          {stopError && <Notice tone="err" title={t.stopFailed} detail={errorText(stopError)} />}
+          {findError && (
+            <Notice
+              tone={findError.kind === "notFound" ? "warn" : "err"}
+              title={findError.kind === "notFound" ? t.notFound : errorText(findError)}
+            />
+          )}
+          {loadError && <Notice tone="err" title={errorText(loadError)} />}
+          {statusError && <Notice tone="err" title={t.status.readFailed} />}
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {settings && (
-          <>
-            <Tag tone={settings.islandEnabled ? "ok" : "default"} outline={!settings.islandEnabled}>
-              {t.enhancements.island}
-            </Tag>
-            <Tag
-              tone={settings.autopickupEnabled ? "ok" : "default"}
-              outline={!settings.autopickupEnabled}
-            >
-              {t.enhancements.autopickup}
-            </Tag>
-            <Tag
-              tone={settings.skillCdEnabled ? "ok" : "default"}
-              outline={!settings.skillCdEnabled}
-            >
-              {t.enhancements.cd}
-            </Tag>
-          </>
+        {account && (
+          <div className="flex min-w-0 flex-col border-t border-(--separator) pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
+            <AccountCard />
+          </div>
         )}
-        <span className="ml-auto flex gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="btn-s"
-            isDisabled={finding !== null}
-            onPress={() => void useToolboxStore.getState().locate()}
-          >
-            {finding === "locate" ? t.locating : t.locate}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="btn-s"
-            isDisabled={finding !== null}
-            onPress={() => void useToolboxStore.getState().choose()}
-          >
-            {finding === "choose" ? t.locating : t.changePath}
-          </Button>
-        </span>
       </div>
-      <PathLine path={draft?.gamePath ?? ""} error={view?.gameError ?? null} />
-      {settings && enhancements(settings).some(Boolean) && status && !status.elevated && (
-        <Notice
-          tone="warn"
-          title={t.needsElevation}
-          actions={
-            elevationAvailable ? (
-              <RestartElevated />
-            ) : (
-              <span className="text-[12px] text-muted">{t.elevationUnavailable}</span>
-            )
-          }
-        />
-      )}
-      {launchError && (
-        <Notice
-          tone="err"
-          title={errorText(launchError)}
-          actions={needsElevation(launchError) ? <RestartElevated /> : undefined}
-        />
-      )}
-      {stopError && <Notice tone="err" title={t.stopFailed} detail={errorText(stopError)} />}
-      {findError && (
-        <Notice
-          tone={findError.kind === "notFound" ? "warn" : "err"}
-          title={findError.kind === "notFound" ? t.notFound : errorText(findError)}
-        />
-      )}
-      {loadError && <Notice tone="err" title={errorText(loadError)} />}
-      {statusError && <Notice tone="err" title={t.status.readFailed} />}
     </Panel>
   )
 }
