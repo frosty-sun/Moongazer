@@ -1150,14 +1150,19 @@ fn vite_packages(root: &Path, frontend_dist: &Path, texts: &mut Texts) -> Result
             .and_then(|files| files.into_iter().find(|f| f.kind == Some("MIT")));
         let (license, text) = match mit {
             Some(file) => (Some("MIT"), file.text),
-            None => (
-                identifier,
-                clean(
-                    item["text"]
-                        .as_str()
-                        .with_context(|| format!("npm package {name} has no license file"))?,
-                ),
-            ),
+            None => {
+                let text = match item["text"].as_str() {
+                    Some(text) => clean(text),
+                    // The package ships no license file; its header names the
+                    // author and MIT, and this is the standard MIT text.
+                    None if name == "qrcode-generator" => format!(
+                        "Copyright (c) 2009 Kazuhiko Arase\n\n{}",
+                        fs::read_to_string(root.join("xtask/licenses/MIT.txt"))?
+                    ),
+                    None => bail!("npm package {name} has no license file"),
+                };
+                (identifier, text)
+            }
         };
         let mut entry = Entry {
             name: name.to_owned(),
