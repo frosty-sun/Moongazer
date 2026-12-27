@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After sign-in, the miHoYo BBS account sits in the same top card as the game launch controls, with account, role and sign-in details in one right-hand area.
 - Autopickup blacklist presets are edited in a dialog, with the active preset's materials shown as individual blocks on Home and separator guidance inside the dialog.
 - Enhancement switches use the original CitlaliToolbox wording.
-- While the game runs, the main button stays clickable and reads "End game" without a leading square icon, including games started elsewhere.
-- The launch controls and signed-in account are stacked in one card, with the account details laid out horizontally to avoid empty space.
+- Start and End game are always shown side by side: End is enabled while running and Start while stopped; the status follows the game name and games started elsewhere can also be ended.
+- The signed-in account shares the launch card, with its title, logout and switch actions above an account-and-role column and a sign-in column.
 
 ### Fixed
 

@@ -6,10 +6,11 @@ import iconUrl from "@logo/icon.svg?url"
 import { LoaderCircle, Play } from "lucide-react"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
-import { StatusDot, type Tone } from "@/components/StatusDot"
+import { StatusDot, TONE_SOFT, type Tone } from "@/components/StatusDot"
 import { Tag } from "@/components/Tag"
 import { text } from "@/i18n"
 import type { LaunchSettings } from "@/lib/backend/toolbox"
+import { cn } from "@/lib/cn"
 import { useElevationStore } from "@/stores/elevationStore"
 import { useToolboxStore } from "@/stores/toolboxStore"
 import { AccountCard, GuestSignInActions } from "./AccountCard"
@@ -79,12 +80,21 @@ export function LaunchHero() {
               className="pointer-events-none size-14 flex-none rounded-[16px]"
             />
             <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
-              <StatusDot tone={state.tone} halo>
-                {state.label}
-              </StatusDot>
-              <h2 className="font-semibold text-[24px] leading-[1.3] tracking-[0.04em]">
-                {t.game}
-              </h2>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h2 className="font-semibold text-[24px] leading-[1.3] tracking-[0.04em]">
+                  {t.game}
+                </h2>
+                <span
+                  className={cn(
+                    "inline-flex h-6 items-center rounded-full border border-border px-2.5 text-[11px]",
+                    TONE_SOFT[state.tone],
+                  )}
+                >
+                  <StatusDot tone={state.tone} halo className="gap-1.5 text-[11px]">
+                    {state.label}
+                  </StatusDot>
+                </span>
+              </div>
               <div className="flex flex-wrap gap-x-2 text-[12px] text-muted">
                 {[scheme ?? region, version, game ? t.path : t.pathUnset]
                   .filter(Boolean)
@@ -99,7 +109,7 @@ export function LaunchHero() {
             <div className="flex flex-col items-end gap-2">
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <GuestSignInActions />
-                <LaunchButton
+                <LaunchActions
                   running={running}
                   loading={loading}
                   launching={launching}
@@ -196,7 +206,7 @@ export function LaunchHero() {
   )
 }
 
-function LaunchButton({
+function LaunchActions({
   running,
   loading,
   launching,
@@ -208,27 +218,29 @@ function LaunchButton({
   stopping: boolean
 }) {
   const store = useToolboxStore.getState
-  if (loading) return <Button isDisabled variant="tertiary" className="w-32" />
-  if (running)
-    return (
-      <Button variant="danger-soft" isDisabled={stopping} onPress={() => void store().stop()}>
+  return (
+    <>
+      <Button
+        variant="primary"
+        isDisabled={loading || launching || running}
+        onPress={() => void store().launch()}
+        className="gap-2"
+      >
+        {launching ? (
+          <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+        ) : (
+          <Play aria-hidden className="size-4 fill-current" />
+        )}
+        {launching ? t.launching : t.launch}
+      </Button>
+      <Button
+        variant="danger-soft"
+        isDisabled={loading || stopping || !running}
+        onPress={() => void store().stop()}
+      >
         {stopping ? t.stopping : t.stop}
       </Button>
-    )
-  return (
-    <Button
-      variant="primary"
-      isDisabled={loading || launching}
-      onPress={() => void store().launch()}
-      className="gap-2"
-    >
-      {launching ? (
-        <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
-      ) : (
-        <Play aria-hidden className="size-4 fill-current" />
-      )}
-      {launching ? t.launching : t.launch}
-    </Button>
+    </>
   )
 }
 
