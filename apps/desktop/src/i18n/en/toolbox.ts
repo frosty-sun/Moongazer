@@ -248,7 +248,6 @@ export const toolbox = {
     autoSignin: "Sign in when Moongazer opens",
     autoSigninHint: "Once signed in, the day's sign-in is done when Moongazer opens.",
     autoLogin: "Sign the game in with this account",
-    autoLoginHint: "The same setting as under Linked apps.",
     logout: "Sign out",
     logoutFailed: "Signing out failed",
     noGenshinRole: "This account has no Genshin Impact role.",

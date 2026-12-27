@@ -243,7 +243,6 @@ export const toolbox = {
     autoSignin: "打开望月时自动签到",
     autoSigninHint: "登录后，打开望月时若当天尚未签到则自动签到。",
     autoLogin: "使用此账号登录游戏",
-    autoLoginHint: "与“联动启动”中的设置相同。",
     logout: "退出登录",
     logoutFailed: "退出登录失败",
     noGenshinRole: "该账号下没有原神角色。",

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhancement switches use the original CitlaliToolbox wording.
 - Start and End game are always shown side by side: End is enabled while running and Start while stopped; the status follows the game name and games started elsewhere can also be ended.
 - The signed-in account shares the launch card, with its title, logout and switch actions above an account-and-role column and a sign-in column.
+- The redundant explanatory line under "Sign the game in with this account" has been removed.
 
 ### Fixed
 

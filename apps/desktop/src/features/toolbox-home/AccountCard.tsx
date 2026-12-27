@@ -239,10 +239,7 @@ function Member({ account }: { account: Account }) {
             {signinError && <Notice tone="err" title={errorText(signinError)} />}
           </div>
           <div className={`flex min-h-11 items-center justify-between gap-3 ${PANE}`}>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-[13px]">{a.autoLogin}</span>
-              <span className="text-[12px] text-muted">{a.autoLoginHint}</span>
-            </div>
+            <span className="text-[13px]">{a.autoLogin}</span>
             <Switch
               checked={useAccount}
               label={a.autoLogin}
