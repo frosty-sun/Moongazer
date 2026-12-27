@@ -5,6 +5,7 @@ import { expect, it } from "vitest"
 import { text } from "@/i18n"
 import { DEFAULT_LAUNCH_SETTINGS } from "@/lib/backend/toolbox"
 import { phaseLabel, todaysReward } from "./AccountCard"
+import { blacklistItems } from "./EnhanceTabs"
 import { errorText } from "./errors"
 import { enhancements } from "./LaunchHero"
 
@@ -45,6 +46,18 @@ it("names the reward of the day: today's once signed, else the next one", () => 
   expect(todaysReward({ outcome: null, info: info(false, 1), rewards })?.name).toBe("Primogems")
   expect(todaysReward({ outcome: "signed", info: info(true, 2), rewards })?.name).toBe("Primogems")
   expect(todaysReward({ outcome: null, info: info(false, 2), rewards })).toBeUndefined()
+})
+
+it("shows one block per material using every separator the plugin accepts", () => {
+  expect(blacklistItems("异界生命核 混沌炉心,甜甜花;薄荷|塞西莉亚花\n风车菊")).toEqual([
+    "异界生命核",
+    "混沌炉心",
+    "甜甜花",
+    "薄荷",
+    "塞西莉亚花",
+    "风车菊",
+  ])
+  expect(blacklistItems("  \n,;| ")).toEqual([])
 })
 
 it("says what the sign-in code is waiting for, by its phase", () => {
