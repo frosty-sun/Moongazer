@@ -109,145 +109,147 @@ function Member({ account }: { account: Account }) {
         </Button>
       </CardHeader>
       {rescan && <QrDialog signedMid={account.mid} onClose={() => setRescan(false)} />}
-      <div className="flex items-center gap-3">
-        <Avatar name={account.nickname} />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[14px]">{account.nickname}</span>
-          <span className="text-[12px] text-muted">
-            {a.loggedAt(formatDateTime(account.loggedInAt))}
-          </span>
+      <div className="grid min-w-0 gap-x-5 gap-y-3 lg:grid-cols-[minmax(210px,260px)_minmax(300px,1fr)_minmax(210px,250px)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <div className="flex items-center gap-3">
+            <Avatar name={account.nickname} />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-[14px]">{account.nickname}</span>
+              <span className="text-[12px] text-muted">
+                {a.loggedAt(formatDateTime(account.loggedInAt))}
+              </span>
+            </div>
+          </div>
+          {role ? (
+            <LabeledSelect
+              label={a.role}
+              size="s"
+              className="w-full"
+              value={role.gameUid}
+              options={account.roles.map(r => ({
+                value: r.gameUid,
+                label: `${r.nickname} · ${r.regionName}`,
+                hint: a.level(r.level),
+              }))}
+              onChange={gameUid => void useToolboxStore.getState().selectRole(gameUid)}
+            />
+          ) : (
+            <Notice tone="warn" title={a.noGenshinRole} />
+          )}
         </div>
-      </div>
-      {role ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <span className="text-[12px] text-muted">{a.role}</span>
-          <LabeledSelect
-            label={a.role}
-            size="s"
-            className="w-60 max-w-full"
-            value={role.gameUid}
-            options={account.roles.map(r => ({
-              value: r.gameUid,
-              label: `${r.nickname} · ${r.regionName}`,
-              hint: a.level(r.level),
-            }))}
-            onChange={gameUid => void useToolboxStore.getState().selectRole(gameUid)}
-          />
-        </div>
-      ) : (
-        <Notice tone="warn" title={a.noGenshinRole} />
-      )}
-      <div className="flex flex-col gap-2.5 rounded-[12px] bg-surface-secondary px-3 py-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-[13px] font-medium">
-            <CalendarCheck aria-hidden className="size-4 text-muted" />
-            {a.signin}
-          </span>
-          <StatusDot tone={signTone} halo>
-            {signLabel}
-          </StatusDot>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
-          <span>
-            <span className="text-muted">{a.totalDays}</span>
-            <b className="tabular mx-1 text-[15px] font-semibold">{info?.totalSignDay ?? "—"}</b>
-            <span className="text-muted">{a.days}</span>
-          </span>
-          <span>
-            <span className="text-muted">{a.missed}</span>
-            <b className="tabular mx-1 text-[15px] font-semibold">{info?.signCntMissed ?? "—"}</b>
-            <span className="text-muted">{a.days}</span>
-          </span>
-          <Tip
-            bubbleClassName="w-[280px]"
-            content={
-              overview && overview.rewards.length > 0 ? (
-                <ol className="flex flex-col gap-1">
-                  {overview.rewards
-                    .map((reward, day) => ({ ...reward, day: day + 1 }))
-                    .map(r => (
-                      <li key={r.day} className="flex justify-between gap-3">
-                        <span className="tabular text-muted">{r.day}</span>
-                        <span>{a.reward(r.name, r.count)}</span>
-                      </li>
-                    ))}
-                </ol>
-              ) : undefined
-            }
-          >
-            <span className="ml-auto tabular text-muted">
-              {reward ? a.reward(reward.name, reward.count) : a.noReward}
+        <div className="flex min-w-0 flex-col gap-2.5 rounded-[12px] bg-surface-secondary px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-[13px] font-medium">
+              <CalendarCheck aria-hidden className="size-4 text-muted" />
+              {a.signin}
             </span>
-          </Tip>
+            <StatusDot tone={signTone} halo>
+              {signLabel}
+            </StatusDot>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+            <span>
+              <span className="text-muted">{a.totalDays}</span>
+              <b className="tabular mx-1 text-[15px] font-semibold">{info?.totalSignDay ?? "—"}</b>
+              <span className="text-muted">{a.days}</span>
+            </span>
+            <span>
+              <span className="text-muted">{a.missed}</span>
+              <b className="tabular mx-1 text-[15px] font-semibold">{info?.signCntMissed ?? "—"}</b>
+              <span className="text-muted">{a.days}</span>
+            </span>
+            <Tip
+              bubbleClassName="w-[280px]"
+              content={
+                overview && overview.rewards.length > 0 ? (
+                  <ol className="flex flex-col gap-1">
+                    {overview.rewards
+                      .map((reward, day) => ({ ...reward, day: day + 1 }))
+                      .map(r => (
+                        <li key={r.day} className="flex justify-between gap-3">
+                          <span className="tabular text-muted">{r.day}</span>
+                          <span>{a.reward(r.name, r.count)}</span>
+                        </li>
+                      ))}
+                  </ol>
+                ) : undefined
+              }
+            >
+              <span className="ml-auto tabular text-muted">
+                {reward ? a.reward(reward.name, reward.count) : a.noReward}
+              </span>
+            </Tip>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              className="btn-s gap-1.5"
+              isDisabled={signinBusy || info?.isSign === true || role === undefined}
+              onPress={() => void signNow()}
+            >
+              {signinBusy ? (
+                <LoaderCircle
+                  aria-hidden
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+              ) : (
+                <CalendarCheck aria-hidden className="size-4" />
+              )}
+              {signinBusy ? a.signing : a.signNow}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="btn-s ml-auto gap-1.5"
+              isDisabled={signinBusy}
+              onPress={() => void useToolboxStore.getState().checkSignin(false)}
+            >
+              <RefreshCw aria-hidden className="size-3.5" />
+              {a.reload}
+            </Button>
+          </div>
+          {signinError && <Notice tone="err" title={errorText(signinError)} />}
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            className="btn-s gap-1.5"
-            isDisabled={signinBusy || info?.isSign === true || role === undefined}
-            onPress={() => void signNow()}
-          >
-            {signinBusy ? (
-              <LoaderCircle
-                aria-hidden
-                className="size-4 animate-spin motion-reduce:animate-none"
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-h-8 items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-[13px]">
+              <Switch
+                checked={autoSignin}
+                label={a.autoSignin}
+                onChange={on => useToolboxStore.getState().setAutoSignin(on)}
               />
-            ) : (
-              <CalendarCheck aria-hidden className="size-4" />
-            )}
-            {signinBusy ? a.signing : a.signNow}
-          </Button>
+              <Tip content={a.autoSigninHint}>
+                <span>{a.autoSignin}</span>
+              </Tip>
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-[13px]">{a.autoLogin}</span>
+              <span className="text-[12px] text-muted">{a.autoLoginHint}</span>
+            </div>
+            <Switch
+              checked={useAccount}
+              label={a.autoLogin}
+              disabled={role === undefined}
+              onChange={useHoyolabAccount =>
+                useToolboxStore
+                  .getState()
+                  .change(d => ({ ...d, launch: { ...d.launch, useHoyolabAccount } }))
+              }
+            />
+          </div>
           <Button
             variant="ghost"
             size="sm"
-            className="btn-s ml-auto gap-1.5"
-            isDisabled={signinBusy}
-            onPress={() => void useToolboxStore.getState().checkSignin(false)}
+            className="btn-s -ml-2 gap-1.5 self-start"
+            onPress={() => void useToolboxStore.getState().logout()}
           >
-            <RefreshCw aria-hidden className="size-3.5" />
-            {a.reload}
+            <LogOut aria-hidden className="size-3.5" />
+            {a.logout}
           </Button>
         </div>
-      </div>
-      {signinError && <Notice tone="err" title={errorText(signinError)} />}
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[13px]">
-          <Switch
-            checked={autoSignin}
-            label={a.autoSignin}
-            onChange={on => useToolboxStore.getState().setAutoSignin(on)}
-          />
-          <Tip content={a.autoSigninHint}>
-            <span>{a.autoSignin}</span>
-          </Tip>
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="btn-s gap-1.5"
-          onPress={() => void useToolboxStore.getState().logout()}
-        >
-          <LogOut aria-hidden className="size-3.5" />
-          {a.logout}
-        </Button>
-      </div>
-      <span aria-hidden className="h-px bg-(--separator)" />
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[13px]">{a.autoLogin}</span>
-          <span className="text-[12px] text-muted">{a.autoLoginHint}</span>
-        </div>
-        <Switch
-          checked={useAccount}
-          label={a.autoLogin}
-          disabled={role === undefined}
-          onChange={useHoyolabAccount =>
-            useToolboxStore
-              .getState()
-              .change(d => ({ ...d, launch: { ...d.launch, useHoyolabAccount } }))
-          }
-        />
       </div>
     </div>
   )

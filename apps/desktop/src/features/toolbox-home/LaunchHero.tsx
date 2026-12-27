@@ -3,7 +3,7 @@
 
 import { Button } from "@heroui/react"
 import iconUrl from "@logo/icon.svg?url"
-import { LoaderCircle, Play, Square } from "lucide-react"
+import { LoaderCircle, Play } from "lucide-react"
 import { Notice } from "@/components/Notice"
 import { Panel } from "@/components/Panel"
 import { StatusDot, type Tone } from "@/components/StatusDot"
@@ -68,9 +68,7 @@ export function LaunchHero() {
 
   return (
     <Panel className="gap-0">
-      <div
-        className={account ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : "grid grid-cols-1"}
-      >
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-4">
             <img
@@ -105,7 +103,6 @@ export function LaunchHero() {
                   running={running}
                   loading={loading}
                   launching={launching}
-                  here={status?.launchedHere ?? false}
                   stopping={stopping}
                 />
               </div>
@@ -190,7 +187,7 @@ export function LaunchHero() {
           {statusError && <Notice tone="err" title={t.status.readFailed} />}
         </div>
         {account && (
-          <div className="flex min-w-0 flex-col border-t border-(--separator) pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6">
+          <div className="min-w-0 border-t border-(--separator) pt-4">
             <AccountCard />
           </div>
         )}
@@ -203,32 +200,19 @@ function LaunchButton({
   running,
   loading,
   launching,
-  here,
   stopping,
 }: {
   running: boolean
   loading: boolean
   launching: boolean
-  here: boolean
   stopping: boolean
 }) {
   const store = useToolboxStore.getState
   if (loading) return <Button isDisabled variant="tertiary" className="w-32" />
   if (running)
-    return here ? (
-      <Button
-        variant="danger-soft"
-        isDisabled={stopping}
-        onPress={() => void store().stop()}
-        className="gap-2"
-      >
-        <Square aria-hidden className="size-3.5 fill-current" />
+    return (
+      <Button variant="danger-soft" isDisabled={stopping} onPress={() => void store().stop()}>
         {stopping ? t.stopping : t.stop}
-      </Button>
-    ) : (
-      <Button isDisabled variant="tertiary" className="gap-2">
-        <Square aria-hidden className="size-3.5" />
-        {t.status.running}
       </Button>
     )
   return (

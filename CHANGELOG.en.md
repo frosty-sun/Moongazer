@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The scan and cookie sign-in buttons sit in the launch card before Start, and the sign-in code has the quiet zone a phone needs to read it.
 - After sign-in, the miHoYo BBS account sits in the same top card as the game launch controls, with account, role and sign-in details in one right-hand area.
 - Autopickup blacklist presets are edited in a dialog, with the active preset's materials shown as individual blocks on Home and separator guidance inside the dialog.
+- Enhancement switches use the original CitlaliToolbox wording.
+- While the game runs, the main button stays clickable and reads "End game" without a leading square icon, including games started elsewhere.
+- The launch controls and signed-in account are stacked in one card, with the account details laid out horizontally to avoid empty space.
 
 ### Fixed
 

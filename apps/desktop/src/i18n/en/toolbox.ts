@@ -50,7 +50,7 @@ export const toolbox = {
     alreadyRunning: "Genshin Impact is already running.",
     launching: "The game is starting; wait a moment.",
     noGame: "No game to start was found; set the game path.",
-    notLaunched: "The game was not started from Moongazer, so it is not ended from here.",
+    notLaunched: "There is no running game to end.",
     notSupported: "Switching between the China and overseas game is not supported yet.",
     notLoggedIn: "Not signed in to the miHoYo BBS.",
     noRole: "The BBS account has no Genshin Impact role.",

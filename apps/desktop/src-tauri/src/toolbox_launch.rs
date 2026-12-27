@@ -480,10 +480,22 @@ pub async fn toolbox_game_stop(
     tauri::async_runtime::spawn_blocking(move || {
         let pid = {
             let guard = inner.lock().unwrap_or_else(|e| e.into_inner());
-            match &guard.run {
-                Some(run) => run.pid,
-                None => return Err(Error::NotLaunched),
-            }
+            let scanned = scan();
+            let known = guard.run.as_ref().map(|run| run.pid).filter(|pid| {
+                scanned
+                    .as_ref()
+                    .is_none_or(|found| found.iter().any(|process| process.pid == *pid))
+            });
+            known
+                .or_else(|| {
+                    scanned.and_then(|found| {
+                        found
+                            .into_iter()
+                            .min_by_key(|process| process.started_ms.unwrap_or(u64::MAX))
+                            .map(|process| process.pid)
+                    })
+                })
+                .ok_or(Error::NotLaunched)?
         };
         match win::process::terminate(pid) {
             Ok(()) => {
