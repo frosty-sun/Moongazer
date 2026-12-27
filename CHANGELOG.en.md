@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - miHoYo BBS QR sign-in now sends the container app's request headers, so the scanned code is recognized and can confirm the login.
+- The sign-in code now uses a verified QR encoder instead of the handwritten one that produced codes a phone could not read.
 
 ### Removed
 
