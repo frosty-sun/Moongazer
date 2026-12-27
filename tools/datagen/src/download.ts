@@ -33,7 +33,18 @@ export async function downloadIfPresent(
 ): Promise<string | undefined> {
   const file = join(CACHE, repo.replace("/", "-"), commit, path)
   if (existsSync(file)) return readFile(file, "utf8")
-  const text = await fetchText(`https://raw.githubusercontent.com/${repo}/${commit}/${path}`)
+  let text: string | undefined
+  try {
+    text = await fetchText(`https://raw.githubusercontent.com/${repo}/${commit}/${path}`)
+  } catch (error) {
+    // GitHub's raw host occasionally answers 503 to whole CI runner ranges.
+    // The same immutable commit is available through jsDelivr's GitHub CDN.
+    try {
+      text = await fetchText(`https://cdn.jsdelivr.net/gh/${repo}@${commit}/${path}`)
+    } catch {
+      throw error
+    }
+  }
   if (text === undefined) return undefined
   await mkdir(dirname(file), { recursive: true })
   // An interrupted run must not leave a partial file that later runs would trust.
