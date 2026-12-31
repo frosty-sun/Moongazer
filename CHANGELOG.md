@@ -26,6 +26,8 @@
 - 游戏增强与自动拾取改用 CitlaliIsland 0.1.2 内置实现：通过命名共享内存的修订号和 `island-config.json` 下发/热更新配置，不再嵌入旧 UnlockerIsland 与独立 Autopickup.dll。
 - 合成台快捷键改为点击后直接按键录入，自动保存对应的 Windows 虚拟键码并下发给 CitlaliIsland；支持清除，Esc 取消，录键时不再要求手动填写数字。
 - BetterGI 路径输入框的占位提示写明可留空并通过 `bettergi://start` 启动。
+- “打开望月时自动签到”简称为“自动签到”，开启后按本机跨日自动触发；午夜后先刷新签到状态，未签到才调用签到接口，登录或手动开启时当天未签到也会立即签到。
+- 移除“启用自动拾取”下方旧的“加载 Autopickup 插件”说明，自动拾取现在位于 CitlaliIsland 中。
 
 ### 修复
 

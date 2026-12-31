@@ -15,7 +15,7 @@ import {
   signin,
   startQr,
 } from "@/lib/backend/toolbox"
-import { useToolboxStore } from "./toolboxStore"
+import { msUntilNextSigninDay, useToolboxStore } from "./toolboxStore"
 
 vi.mock("@/lib/backend/toolbox", async (original: () => Promise<Record<string, unknown>>) => ({
   ...(await original()),
@@ -151,6 +151,42 @@ it("signs in only when asked and only when the day is not signed yet", async () 
   await get().checkSignin(false)
   expect(get().signinError?.kind).toBe("loginExpired")
   expect(get().signinBusy).toBe(false)
+})
+
+it("auto signs in again just after midnight while the app stays open", async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 50))
+  useToolboxStore.setState({ autoSignin: true })
+  const account = {
+    mid: "1",
+    nickname: "Traveler",
+    roles: [],
+    selectedUid: null,
+    loggedInAt: 1,
+  }
+  vi.mocked(getAuthStatus).mockResolvedValue({ account, signins: [] })
+  vi.mocked(refreshSignin).mockResolvedValueOnce({
+    outcome: null,
+    info: { isSign: true, totalSignDay: 1, today: "2026-12-31", signCntMissed: 0 },
+    rewards: [],
+  })
+  vi.mocked(signin).mockResolvedValue({
+    outcome: "signed",
+    info: { isSign: true, totalSignDay: 2, today: "2027-01-01", signCntMissed: 0 },
+    rewards: [],
+  })
+  await get().loadAuth()
+  expect(vi.mocked(signin)).not.toHaveBeenCalled()
+  expect(msUntilNextSigninDay(new Date(2026, 11, 31, 23, 59, 50))).toBe(11_500)
+  vi.mocked(refreshSignin).mockResolvedValue({
+    outcome: null,
+    info: { isSign: false, totalSignDay: 1, today: "2027-01-01", signCntMissed: 0 },
+    rewards: [],
+  })
+  await vi.advanceTimersByTimeAsync(11_500)
+  expect(vi.mocked(signin)).toHaveBeenCalledOnce()
+  expect(get().overview?.info.today).toBe("2027-01-01")
+  expect(get().signinError).toBeNull()
 })
 
 it("asks about the code until it is confirmed, then reads the account", async () => {

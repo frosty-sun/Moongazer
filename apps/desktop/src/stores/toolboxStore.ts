@@ -106,6 +106,7 @@ type ToolboxState = {
 let saves = 0
 let qrRun = 0
 let qrTimer: ReturnType<typeof setTimeout> | undefined
+let signinTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useToolboxStore = create<ToolboxState>((set, get) => ({
   view: null,
@@ -224,6 +225,7 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
       const auth = await getAuthStatus()
       set({ auth, authError: null })
       if (auth.account) await get().checkSignin(get().autoSignin)
+      scheduleAutoSignin()
     } catch (e) {
       set({ authError: failure(e) })
     }
@@ -277,6 +279,7 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
       clearTimeout(qrTimer)
       set({ auth: await loginCookie(cookie), qr: null, qrPhase: "idle", overview: null })
       await get().checkSignin(get().autoSignin)
+      scheduleAutoSignin()
       return true
     } catch (e) {
       set({ authError: failure(e) })
@@ -287,6 +290,8 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
   async logout() {
     try {
       await logout()
+      clearTimeout(signinTimer)
+      signinTimer = undefined
       set({ auth: { account: null, signins: [] }, overview: null, authError: null })
     } catch (e) {
       set({ authError: failure(e) })
@@ -319,8 +324,33 @@ export const useToolboxStore = create<ToolboxState>((set, get) => ({
   setAutoSignin(on) {
     writeStored(AUTO_SIGNIN, on ? "on" : "off")
     set({ autoSignin: on })
+    if (on && get().auth?.account) {
+      void get().checkSignin(true).finally(scheduleAutoSignin)
+    } else scheduleAutoSignin()
   },
 }))
+
+/** A moment after the next local midnight, with a little slack for the day to turn over. */
+export function msUntilNextSigninDay(now = new Date()): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
+  return Math.max(1000, next - now.getTime() + 1500)
+}
+
+/** Keeps one automatic sign-in timer while a signed-in account has auto sign-in on. */
+function scheduleAutoSignin() {
+  clearTimeout(signinTimer)
+  signinTimer = undefined
+  const { autoSignin, auth } = useToolboxStore.getState()
+  if (!autoSignin || !auth?.account) return
+  signinTimer = setTimeout(() => {
+    signinTimer = undefined
+    const state = useToolboxStore.getState()
+    if (!state.autoSignin || !state.auth?.account) return
+    // At the new day `checkSignin(true)` refreshes first; it only calls the
+    // sign-in API when the server still says today's sign-in is unchecked.
+    void state.checkSignin(true).finally(scheduleAutoSignin)
+  }, msUntilNextSigninDay())
+}
 
 /** The game as the backend read it, in the view and in the draft; the path is saved there already. */
 function withGame(

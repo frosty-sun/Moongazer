@@ -221,7 +221,6 @@ export function AutopickupTab({ draft, set, patch }: Editor) {
       <SettingList>
         <Toggle
           title={s.autopickup}
-          hint={s.autopickupHint}
           checked={settings.autopickupEnabled}
           onChange={autopickupEnabled => set({ autopickupEnabled })}
         />

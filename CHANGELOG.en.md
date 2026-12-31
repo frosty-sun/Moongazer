@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhancements and autopickup now use CitlaliIsland 0.1.2 built-in implementation: settings are sent and hot-reloaded through the shared-memory revision and `island-config.json`; the old UnlockerIsland and separate Autopickup.dll are no longer embedded.
 - The crafting bench shortcut is recorded by clicking the control and pressing a key; its Windows virtual-key code is sent to CitlaliIsland. It can be cleared, Esc cancels recording, and no numeric entry is needed.
 - The BetterGI path placeholder now says that it can be left empty to start through `bettergi://start`.
+- "Sign in when Moongazer opens" is now "Automatic sign-in": when on, it runs again at the local day rollover, refreshing first and calling the sign-in API only when the new day is unchecked; turning it on or signing in also checks today immediately.
+- Removed the old "Loads the Auto pickup plugin" line under Enable auto pickup, which is now built into CitlaliIsland.
 
 ### Fixed
 
