@@ -1463,4 +1463,3 @@ fn kept_theater_seasons_that_are_not_text_are_gathered_again() {
         assert_eq!(kept_seasons(&db, A), [(9001, 1)]);
     }
 }
-}

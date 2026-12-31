@@ -9,6 +9,7 @@
 
 use std::fs;
 use std::io;
+use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{Ordering, fence};
 

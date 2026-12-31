@@ -174,22 +174,6 @@ impl SharedMapping {
         self.view as *mut u8
     }
 
-    /// Replaces the first bytes of the mapping with a copy of `value`.
-    pub fn write<T: Copy>(&self, value: &T) {
-        debug_assert!(size_of::<T>() <= self.len);
-        // SAFETY: the view holds `self.len` writable bytes, a T fits, and the
-        // copy is one operation, so the DLL never sees half a value.
-        unsafe { std::ptr::copy_nonoverlapping(value as *const T, self.ptr().cast::<T>(), 1) }
-    }
-
-    /// A copy of the first bytes of the mapping, as a `T`.
-    pub fn read<T: Copy>(&self) -> T {
-        debug_assert!(size_of::<T>() <= self.len);
-        // SAFETY: the view holds `self.len` readable bytes and a T fits; the
-        // DLL writes the whole of the prefix it reports in one go.
-        unsafe { self.ptr().cast::<T>().read() }
-    }
-
     /// The mapped memory as a shared structure the owner can update in place.
     ///
     /// The view stays mapped for as long as this mapping; callers keep it on
