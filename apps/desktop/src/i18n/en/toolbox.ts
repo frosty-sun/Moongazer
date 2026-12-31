@@ -113,6 +113,7 @@ export const toolbox = {
     bettergi: "Start BetterGI",
     bettergiPath: "BetterGI path",
     bettergiPathHint: "Empty starts it through bettergi://start.",
+    bettergiPathPlaceholder: "Leave empty to start through bettergi://start",
     programPlaceholder: "Program path",
     advanced: "Advanced start",
     advancedHint: "Runs a program when the game starts.",

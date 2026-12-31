@@ -320,7 +320,7 @@ function LinkedTab({ draft, set }: Editor) {
           <PathInput
             value={settings.bettergiPath}
             label={s.bettergiPath}
-            placeholder={s.programPlaceholder}
+            placeholder={s.bettergiPathPlaceholder}
             className="w-full"
             onCommit={bettergiPath => set({ bettergiPath })}
           />

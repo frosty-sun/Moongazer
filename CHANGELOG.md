@@ -25,6 +25,7 @@
 - 合入望月上游 v0.9.0 的最新功能与修复。
 - 游戏增强与自动拾取改用 CitlaliIsland 0.1.2 内置实现：通过命名共享内存的修订号和 `island-config.json` 下发/热更新配置，不再嵌入旧 UnlockerIsland 与独立 Autopickup.dll。
 - 合成台快捷键改为点击后直接按键录入，自动保存对应的 Windows 虚拟键码并下发给 CitlaliIsland；支持清除，Esc 取消，录键时不再要求手动填写数字。
+- BetterGI 路径输入框的占位提示写明可留空并通过 `bettergi://start` 启动。
 
 ### 修复
 

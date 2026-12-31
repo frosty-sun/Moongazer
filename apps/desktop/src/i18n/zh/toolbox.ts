@@ -110,6 +110,7 @@ export const toolbox = {
     bettergi: "启动 BetterGI",
     bettergiPath: "BetterGI 路径",
     bettergiPathHint: "留空时通过 bettergi://start 启动。",
+    bettergiPathPlaceholder: "留空则通过 bettergi://start 启动",
     programPlaceholder: "程序路径",
     advanced: "高级启动",
     advancedHint: "游戏启动时同时运行指定的程序。",
