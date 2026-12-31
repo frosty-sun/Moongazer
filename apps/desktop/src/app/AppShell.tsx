@@ -14,9 +14,11 @@ import {
   Shirt,
   Sparkles,
   Sword,
+  Swords,
   Users,
 } from "lucide-react"
 import { Activity, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { RollReset } from "@/components/RollingNumber"
 import { Tag } from "@/components/Tag"
 import { GameLaunchButton } from "@/features/launcher/GameLaunchButton"
@@ -28,7 +30,7 @@ import { setWindowTitle } from "@/lib/backend"
 import { cn } from "@/lib/cn"
 import { motionAllowed } from "@/lib/motion"
 import { WINDOWS } from "@/lib/platform"
-import { navigate, type PageKey, usePage } from "@/lib/route"
+import { navigate, type PageKey, useRoute } from "@/lib/route"
 import { useAccountStore } from "@/stores/accountStore"
 import { useUpdateStore } from "@/stores/updateStore"
 import { PAGES } from "./route"
@@ -41,6 +43,7 @@ const NAV_ICONS = {
   weapons: Sword,
   artifacts: Gem,
   materials: Backpack,
+  challenges: Swords,
   collection: Library,
   wishes: Sparkles,
   planner: ClipboardList,
@@ -69,7 +72,8 @@ function pageIndex(page: PageKey) {
  * nor its clocks redraw it, and it catches up when shown again.
  */
 export function AppShell({ pages }: Props) {
-  const page = usePage()
+  const route = useRoute()
+  const { page } = route
   const index = pageIndex(page)
   // Mounted during render, not in an effect, so a first visit shows in the
   // same frame as the switch.
@@ -109,7 +113,7 @@ export function AppShell({ pages }: Props) {
           className="glass flex w-44 flex-none flex-col overflow-y-auto border-border border-r bg-surface px-2 py-3 [--glass-shadow:none]"
         >
           <SideMenu page={page} />
-          <span className="min-h-4 flex-1" />
+          <span className="min-h-2 flex-1" />
           <SidePanel />
           {WINDOWS && <GameLaunchButton />}
         </nav>
@@ -136,9 +140,11 @@ export function AppShell({ pages }: Props) {
                     p.key === front ? "z-2" : "z-1",
                   )}
                 >
-                  <Activity mode={p.key === page || p.key === leaving ? "visible" : "hidden"}>
-                    {pages[p.key]}
-                  </Activity>
+                  <ErrorBoundary at={p.key === page ? route : undefined}>
+                    <Activity mode={p.key === page || p.key === leaving ? "visible" : "hidden"}>
+                      {pages[p.key]}
+                    </Activity>
+                  </ErrorBoundary>
                 </section>
               ) : null,
             )}
@@ -153,6 +159,7 @@ export function AppShell({ pages }: Props) {
 /** The menu items, with one highlight that slides to the current page. */
 function SideMenu({ page }: { page: PageKey }) {
   const items = useRef(new Map<PageKey, HTMLButtonElement>())
+  const menu = useRef<HTMLDivElement>(null)
   // Measured, since group labels and dividers make the rows uneven. Before
   // paint, so the highlight never shows at the old place. Offsets are from
   // this menu's own box.
@@ -164,11 +171,13 @@ function SideMenu({ page }: { page: PageKey }) {
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(item)
+    // The rows also move without changing size, as the lowest windows close their gaps.
+    if (menu.current) observer.observe(menu.current)
     return () => observer.disconnect()
   }, [page])
 
   return (
-    <div className="relative flex flex-col gap-0.5">
+    <div ref={menu} className="relative flex flex-col gap-0.5 [@media(max-height:645px)]:gap-0">
       {highlight && (
         <span
           aria-hidden
@@ -182,7 +191,7 @@ function SideMenu({ page }: { page: PageKey }) {
         return (
           <div key={p.key} className="contents">
             {p.group && p.group !== PAGES[i - 1]?.group && (
-              <span className="px-3 pt-3 pb-1 text-[11px] text-muted tracking-[0.08em]">
+              <span className="px-3 pt-2 pb-1 text-[11px] text-muted tracking-[0.08em] [@media(max-height:645px)]:pt-1">
                 {p.group}
               </span>
             )}
@@ -196,7 +205,7 @@ function SideMenu({ page }: { page: PageKey }) {
               onClick={() => navigate(p.key)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex h-7 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[6px] px-3 text-left text-sm transition-colors motion-reduce:transition-none [@media(min-height:650px)]:h-8 [@media(min-height:740px)]:h-9",
+                "relative flex h-7 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[6px] px-3 text-left text-sm transition-colors motion-reduce:transition-none [@media(min-height:745px)]:h-8 [@media(min-height:800px)]:h-9",
                 active
                   ? "font-normal text-foreground"
                   : "text-muted hover:bg-default/60 hover:text-foreground",

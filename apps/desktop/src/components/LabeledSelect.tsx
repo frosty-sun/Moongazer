@@ -46,6 +46,8 @@ type Props = {
   fitList?: boolean
   /** 36 high in a toolbar; "s" is 28, for a form in a card. */
   size?: "md" | "s"
+  /** Shown in place of the label and the value, on a dashed chip at the end of a row of filters. */
+  chip?: string
   /** A fixed width, for options of very different lengths: the select would change size with each pick. */
   className?: string
 }
@@ -62,13 +64,14 @@ export function LabeledSelect({
   onChange,
   fitList = false,
   size = "md",
+  chip,
   className,
 }: Props) {
   const picked = options.find(option => option.value === value)
   const hold = usePickHold()
   return (
     <Select
-      aria-label={label}
+      aria-label={chip ?? label}
       value={value}
       isOpen={hold.isOpen}
       onOpenChange={hold.onOpenChange}
@@ -83,18 +86,24 @@ export function LabeledSelect({
         className={cn(
           "items-center gap-1.5 rounded-[8px] py-0 pr-2 pl-2.5 text-[13px] shadow-none group-data-open:border-(--accent)",
           size === "s" ? "h-7 min-h-7" : "h-9",
+          chip &&
+            "h-[30px] min-h-[30px] whitespace-nowrap rounded-full border-border border-dashed bg-transparent text-[12px] text-muted",
         )}
       >
-        {mark ?? <span className="text-muted">{label}</span>}
-        {picked?.icon && (
-          <span className="flex size-[22px] flex-none overflow-hidden rounded-[6px]">
-            {picked.icon}
-          </span>
+        {chip ?? (
+          <>
+            {mark ?? <span className="text-muted">{label}</span>}
+            {picked?.icon && (
+              <span className="flex size-[22px] flex-none overflow-hidden rounded-[6px]">
+                {picked.icon}
+              </span>
+            )}
+            {/* Only the label: by default the value repeats the whole row, hint included. */}
+            <Select.Value className="min-w-0 flex-1 text-left text-[13px] text-foreground">
+              <SwapValue value={picked?.label ?? ""} />
+            </Select.Value>
+          </>
         )}
-        {/* Only the label: by default the value repeats the whole row, hint included. */}
-        <Select.Value className="min-w-0 flex-1 text-left text-[13px] text-foreground">
-          <SwapValue value={picked?.label ?? ""} />
-        </Select.Value>
         <ChevronDown
           aria-hidden
           className="mg-chev size-3.5 flex-none text-muted group-data-open:rotate-180"
