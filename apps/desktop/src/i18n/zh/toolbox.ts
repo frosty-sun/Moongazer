@@ -248,7 +248,6 @@ export const toolbox = {
     reload: "刷新",
     autoSignin: "自动签到",
     autoSigninHint: "每日 00:00 后自动签到；登录后若当天尚未签到也会立即签到。",
-    autoLogin: "使用此账号登录游戏",
     logout: "退出登录",
     logoutFailed: "退出登录失败",
     noGenshinRole: "该账号下没有原神角色。",

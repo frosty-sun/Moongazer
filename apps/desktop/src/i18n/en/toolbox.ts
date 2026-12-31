@@ -254,7 +254,6 @@ export const toolbox = {
     autoSignin: "Automatic sign-in",
     autoSigninHint:
       "Signs in after midnight each day, and right away when you sign in if today's reward is unclaimed.",
-    autoLogin: "Sign the game in with this account",
     logout: "Sign out",
     logoutFailed: "Signing out failed",
     noGenshinRole: "This account has no Genshin Impact role.",
