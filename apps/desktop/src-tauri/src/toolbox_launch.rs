@@ -37,7 +37,7 @@ use crate::win::{self, capture::Running};
 use content::Content;
 use fulltrust::{FullTrustClient, FulltrustError};
 use game::{GameInfo, SCHEMES, Scheme};
-use island::{IslandEnvironment, IslandShared};
+use island::IslandShared;
 use settings::{LaunchConfig, LaunchSettings, SettingsError};
 
 /// The event the game's status goes out on whenever it changes.
@@ -366,8 +366,8 @@ pub async fn toolbox_launch_settings_get(
     Ok(toolbox.view(&config))
 }
 
-/// Saves the settings. While the game runs, the Autopickup plugin rereads its
-/// config every second, so the new list reaches it without a restart.
+/// Saves the settings. While the game runs, the watch thread writes the new
+/// JSON values and bumps CitlaliIsland's revision, so they apply live.
 #[tauri::command]
 pub async fn toolbox_launch_settings_save(
     toolbox: State<'_, ToolboxLaunch>,
@@ -376,16 +376,6 @@ pub async fn toolbox_launch_settings_save(
 ) -> Result<LaunchView, Error> {
     config.launch.sanitize();
     toolbox.save_config(&storage, &config)?;
-    let running = toolbox.lock().run.is_some();
-    let autopickup = toolbox.content.autopickup();
-    if running
-        && config.launch.autopickup_enabled
-        && let Some(dll) = autopickup.as_deref()
-        && let dir = dll.parent().unwrap_or(dll)
-        && let Err(err) = game::write_autopickup_config(dir, &config.launch)
-    {
-        tracing::warn!(%err, "the Autopickup config was not synced");
-    }
     Ok(toolbox.view(&config))
 }
 
@@ -733,24 +723,25 @@ fn load_into(
     info: &GameInfo,
     settings: &LaunchSettings,
     island_dll: Option<&Path>,
-    autopickup: Option<&Path>,
     display_cd: Option<&Path>,
 ) -> Result<Option<IslandShared>, Error> {
     let mut island = None;
     if let Some(dll) = island_dll {
         // Before the DLL loads, so it finds its settings in place.
-        let shared = IslandShared::create(settings, info.is_oversea)
-            .map_err(|err| Error::Failed(format!("the enhancements' shared memory: {err}")))?;
+        let config_path = dll
+            .parent()
+            .context("a DLL has a folder")?
+            .join(island::CONFIG_FILE);
+        let shared = IslandShared::create(
+            &config_path,
+            &island::config_values(settings, 0),
+            info.is_oversea,
+        )
+        .map_err(|err| Error::Failed(format!("the enhancements' shared memory: {err}")))?;
         client
             .load_library("Island", &dll.to_string_lossy())
             .map_err(fulltrust_error)?;
         island = Some(shared);
-    }
-    if let Some(dll) = autopickup {
-        game::write_autopickup_config(dll.parent().context("a DLL has a folder")?, settings)?;
-        client
-            .load_library("Autopickup::Autopickup.dll", &dll.to_string_lossy())
-            .map_err(fulltrust_error)?;
     }
     if let Some(dll) = display_cd {
         game::write_display_cd_config(dll.parent().context("a DLL has a folder")?, settings)?;
@@ -779,30 +770,11 @@ fn start_injected(
     let helper = content
         .fulltrust()
         .ok_or_else(|| Error::Content(content::HELPER_EXE.to_owned()))?;
-    let island_dll =
-        if settings.island_enabled {
-            Some(content.island(info.installed_version.as_deref()).map_err(
-                |lookup| match lookup {
-                    content::IslandLookup::Missing => Error::Content(
-                        "Snap.Hutao.Remastered.UnlockerIsland_<version>.dll".to_owned(),
-                    ),
-                    content::IslandLookup::Unsupported {
-                        installed,
-                        available,
-                    } => Error::IslandUnsupported {
-                        installed,
-                        available,
-                    },
-                },
-            )?)
-        } else {
-            None
-        };
-    let autopickup = if settings.autopickup_enabled {
+    let island_dll = if settings.island_enabled || settings.autopickup_enabled {
         Some(
             content
-                .autopickup()
-                .ok_or_else(|| Error::Content(content::AUTO_PICKUP_DLL.to_owned()))?,
+                .island()
+                .ok_or_else(|| Error::Content(content::ISLAND_DLL.to_owned()))?,
         )
     } else {
         None
@@ -820,7 +792,6 @@ fn start_injected(
     let game_dir = info.game_dir.to_string_lossy().into_owned();
     tracing::info!(
         island = island_dll.is_some(),
-        autopickup = autopickup.is_some(),
         skill_cd = display_cd.is_some(),
         "starting the game through the FullTrust helper"
     );
@@ -835,7 +806,6 @@ fn start_injected(
         info,
         settings,
         island_dll.as_deref(),
-        autopickup.as_deref(),
         display_cd.as_deref(),
     ) {
         Ok(island) => Ok((pid, island)),
@@ -918,17 +888,14 @@ fn watch(
     app: AppHandle,
     inner: Arc<Mutex<Inner>>,
     pid: u32,
-    island: Option<IslandShared>,
+    mut island: Option<IslandShared>,
     settings: LaunchSettings,
     oversea: bool,
     saved_login: Option<RegValue<'static>>,
 ) {
-    let mut env = island
-        .as_ref()
-        .map(|_| IslandEnvironment::new(&settings, oversea));
     let mut bad_state = 0u32;
     while !win::process::exited(pid, Duration::from_millis(500)) {
-        let Some(shared) = island.as_ref() else {
+        let Some(shared) = island.as_mut() else {
             continue;
         };
         let current = {
@@ -942,10 +909,13 @@ fn watch(
                 .map(|config| config.launch.clone())
                 .unwrap_or_else(|_| settings.clone())
         };
-        let Some(env) = env.as_mut() else {
-            continue;
+        let state = match shared.sync(&island::config_values(&current, pid)) {
+            Ok(()) => shared.state(),
+            Err(err) => {
+                tracing::warn!(%err, "the CitlaliIsland config was not synced");
+                shared.state()
+            }
         };
-        let state = shared.update(env, &current, pid);
         let mut guard = inner.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(run) = guard.run.as_mut().filter(|run| run.pid == pid) {
             run.island_state = state;

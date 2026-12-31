@@ -21,7 +21,6 @@ const SCRIPT_VERSION_REL: &str = "Persistent\\ScriptVersion";
 
 /// The versions the plugin configs name; the plugins themselves read only
 /// the `Value` lines.
-pub const AUTOPICKUP_VERSION: &str = "1.0.0";
 pub const DISPLAY_CD_VERSION: &str = "1.1.8";
 const PLUGIN_GAME_VERSION: &str = "7.3";
 
@@ -377,108 +376,8 @@ pub fn backup_config(data_dir: &Path, info: &GameInfo) {
     let _ = fs::copy(source, cache.join(name));
 }
 
-/// One line of the page's blacklist text: no line breaks, trimmed.
-fn clean_line(text: &str) -> String {
-    text.chars()
-        .map(|ch| if matches!(ch, '\r' | '\n') { ' ' } else { ch })
-        .collect::<String>()
-        .trim()
-        .to_owned()
-}
-
 fn flag(value: bool) -> &'static str {
     if value { "1" } else { "0" }
-}
-
-/// Writes a text file through a temporary file, so a plugin rereading it
-/// never sees half of it.
-pub fn write_text_atomic(path: &Path, content: &str) -> anyhow::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
-    }
-    let tmp = path.with_extension("ini.tmp");
-    let _ = fs::remove_file(&tmp);
-    fs::write(&tmp, content).with_context(|| format!("writing {}", tmp.display()))?;
-    if let Err(error) = fs::rename(&tmp, path) {
-        let _ = fs::remove_file(&tmp);
-        return Err(error).with_context(|| format!("replacing {}", path.display()));
-    }
-    Ok(())
-}
-
-/// The Autopickup plugin's config (it reads `config.ini` and
-/// `Autopickup.ini` alike) from the page's settings.
-pub fn write_autopickup_config(dir: &Path, settings: &LaunchSettings) -> anyhow::Result<()> {
-    let preset = settings.autopickup_preset.clamp(1, 3);
-    let content = format!(
-        "[General]\n\
-         Name = Autopickup\n\
-         Description = \u{81EA}\u{52A8}\u{62FE}\u{53D6}\u{540D}\u{5355}\u{4E2D}\u{7684}\u{7269}\u{54C1}\n\
-         Developer = \u{82B1}\u{751F}\n\
-         File = Autopickup.dll\n\
-         Version = {version}\n\
-         GameVersion = {game_version}\n\
-         \n\
-         [Option_1]\n\
-         Name = \u{603B}\u{5F00}\u{5173}\n\
-         Type = Bool\n\
-         Value = {master}\n\
-         \n\
-         [Option_2]\n\
-         Name = 1\u{661F}\u{6389}\u{843D}\u{7269}\n\
-         Type = Bool\n\
-         Value = {star1}\n\
-         \n\
-         [Option_3]\n\
-         Name = 2\u{661F}\u{6389}\u{843D}\u{7269}\n\
-         Type = Bool\n\
-         Value = {star2}\n\
-         \n\
-         [Option_4]\n\
-         Name = 3\u{661F}\u{6389}\u{843D}\u{7269}\n\
-         Type = Bool\n\
-         Value = {star3}\n\
-         \n\
-         [Option_5]\n\
-         Name = 4\u{661F}\u{6389}\u{843D}\u{7269}\n\
-         Type = Bool\n\
-         Value = {star4}\n\
-         \n\
-         [Option_6]\n\
-         Name = \u{5723}\u{9057}\u{7269}\n\
-         Type = Bool\n\
-         Value = {artifact}\n\
-         \n\
-         [Option_7]\n\
-         Name = \u{9ED1}\u{540D}\u{5355}\u{9884}\u{8BBE}(1/2/3)\n\
-         Type = Int\n\
-         Value = {preset}\n\
-         \n\
-         [Option_8]\n\
-         Name = \u{91C7}\u{96C6}\u{7269}\u{54C1}\n\
-         Type = Bool\n\
-         Value = {collectible}\n\
-         \n\
-         PresetNames1 = {preset1}\n\
-         PresetNames2 = {preset2}\n\
-         PresetNames3 = {preset3}\n",
-        version = AUTOPICKUP_VERSION,
-        game_version = PLUGIN_GAME_VERSION,
-        master = flag(settings.autopickup_enabled),
-        star1 = flag(settings.autopickup_star1),
-        star2 = flag(settings.autopickup_star2),
-        star3 = flag(settings.autopickup_star3),
-        star4 = flag(settings.autopickup_star4),
-        artifact = flag(settings.autopickup_artifact),
-        collectible = flag(settings.autopickup_collectible),
-        preset = preset,
-        preset1 = clean_line(&settings.autopickup_blacklist1),
-        preset2 = clean_line(&settings.autopickup_blacklist2),
-        preset3 = clean_line(&settings.autopickup_blacklist3),
-    );
-    write_text_atomic(&dir.join(CONFIG_FILE), &content)?;
-    write_text_atomic(&dir.join("Autopickup.ini"), &content)?;
-    Ok(())
 }
 
 /// The "show the party's skill cooldowns" plugin's config.
@@ -609,26 +508,9 @@ mod tests {
     }
 
     #[test]
-    fn writes_the_plugin_configs_from_the_settings() {
+    fn writes_the_display_cd_config_from_the_settings() {
         let root = temp_root("plugins");
-        let mut settings = LaunchSettings {
-            autopickup_enabled: true,
-            autopickup_star1: false,
-            autopickup_preset: 2,
-            autopickup_blacklist2: "item a\nitem b".to_owned(),
-            ..LaunchSettings::default()
-        };
-        write_autopickup_config(&root, &settings).unwrap();
-        let text = std::fs::read_to_string(root.join(CONFIG_FILE)).unwrap();
-        assert!(text.contains("Type = Bool\nValue = 1"));
-        assert!(text.contains("Type = Bool\nValue = 0"));
-        assert!(text.contains("Type = Int\nValue = 2"));
-        assert!(text.contains("PresetNames2 = item a item b"));
-        assert_eq!(
-            std::fs::read_to_string(root.join("Autopickup.ini")).unwrap(),
-            text
-        );
-
+        let mut settings = LaunchSettings::default();
         settings.skill_cd_enabled = true;
         settings.skill_cd_burst = false;
         write_display_cd_config(&root, &settings).unwrap();

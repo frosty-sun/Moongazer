@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Start and End game are always shown side by side: End is enabled while running and Start while stopped; the status follows the game name and games started elsewhere can also be ended.
 - The signed-in account shares the launch card, with its title, logout and switch actions above an account-and-role column and a sign-in column.
 - The redundant explanatory line under "Sign the game in with this account" has been removed.
+- Merged the latest upstream Moongazer v0.9.0 features and fixes.
+- Enhancements and autopickup now use CitlaliIsland 0.1.2 built-in implementation: settings are sent and hot-reloaded through the shared-memory revision and `island-config.json`; the old UnlockerIsland and separate Autopickup.dll are no longer embedded.
 
 ### Fixed
 
@@ -35,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The events, latest snapshot, play time and notices on Home.
 - The missing launch content notices and the import entry on Home.
+
 ## [0.9.0] - 2026-12-31
 
 ### Added

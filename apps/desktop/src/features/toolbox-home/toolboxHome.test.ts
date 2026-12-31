@@ -13,8 +13,8 @@ const t = text.toolbox
 
 it("says what a start needs in the player's words, keeping what only the backend knows", () => {
   expect(errorText({ kind: "notElevated", message: "not elevated" })).toBe(t.errors.notElevated)
-  expect(errorText({ kind: "content", message: "Autopickup.dll" })).toBe(
-    t.missing("Autopickup.dll"),
+  expect(errorText({ kind: "content", message: "CitlaliIsland_0.1.2.dll" })).toBe(
+    t.missing("CitlaliIsland_0.1.2.dll"),
   )
   expect(errorText({ kind: "islandUnsupported", message: "7.3.0;7.2.0, 7.1.0" })).toBe(
     t.islandUnsupported("7.3.0", "7.2.0, 7.1.0"),

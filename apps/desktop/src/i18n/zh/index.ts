@@ -212,6 +212,7 @@ export const zh = {
       syncOn
         ? `自动同步已开启，进入提瓦特后将自动保存第一份快照。也可${importHint}。`
         : `点击侧边栏左下角的账号块开启自动同步，登录游戏时将自动读取账号数据并保存快照；也可${importHint}。`,
+    showLatest: "查看最新快照",
     loadFailed: "读取快照失败",
     recent: "最近快照",
     showAll: "全部",

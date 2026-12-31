@@ -267,9 +267,10 @@ pub fn write_text(root: &Path, frontend_dist: &Path, out: &Path) -> Result<()> {
     }
     s += "\n\nBundled toolbox components\n\n";
     s += &wrap(
-        "The launch screen embeds FullTrust and UnlockerIsland from \
-         Snap.Hutao.Remastered (MIT), Autopickup by the plugin's author, and \
-         DisplayCD from FufuLauncher. DisplayCD's notice and AGPL-3.0 text follow.",
+        "The launch screen embeds FullTrust from Snap.Hutao.Remastered (MIT), \
+         CitlaliIsland 0.1.2 (including its built-in autopickup module) from \
+         https://github.com/yhc0501/CitlaliIsland, and DisplayCD from \
+         FufuLauncher. DisplayCD's notice and AGPL-3.0 text follow.",
         "",
     );
     s += "\n\n";

@@ -189,6 +189,21 @@ impl SharedMapping {
         // DLL writes the whole of the prefix it reports in one go.
         unsafe { self.ptr().cast::<T>().read() }
     }
+
+    /// The mapped memory as a shared structure the owner can update in place.
+    ///
+    /// The view stays mapped for as long as this mapping; callers keep it on
+    /// one thread and synchronise with the reader before releasing it.
+    pub fn as_mut<T>(&mut self) -> *mut T {
+        debug_assert!(size_of::<T>() <= self.len);
+        self.ptr().cast::<T>()
+    }
+
+    /// The mapped memory as a shared structure, for reading status fields.
+    pub fn as_ref<T>(&self) -> *const T {
+        debug_assert!(size_of::<T>() <= self.len);
+        self.ptr().cast::<T>()
+    }
 }
 
 impl Drop for SharedMapping {

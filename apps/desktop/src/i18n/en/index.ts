@@ -30,6 +30,8 @@ const pluralOf = (n: string, one: string, many: string) => (n === "1" ? one : ma
 /** "Just now" and "Yesterday" from formatWhen, inside a sentence. */
 const midSentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
+/** Index 0 is Monday, as gameDate gives it. */
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const MONTHS_LONG = [
   "January",
@@ -226,6 +228,7 @@ export const en: Text = {
       syncOn
         ? `Auto sync is on. The first snapshot is saved once you enter Teyvat. You can also ${importHint}.`
         : `Click the account block at the bottom of the side menu to start sync, which reads account data and saves a snapshot whenever you log in to the game. You can also ${importHint}.`,
+    showLatest: "View latest snapshot",
     loadFailed: "Failed to read snapshots",
     recent: "Recent snapshots",
     showAll: "Show all",

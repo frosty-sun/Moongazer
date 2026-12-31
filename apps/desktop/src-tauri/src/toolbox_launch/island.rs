@@ -1,18 +1,30 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 
-//! The settings the Island enhancements read while the game runs: one
-//! structure in a named shared memory, rewritten as the page changes them.
+//! CitlaliIsland's control block and JSON configuration.
+//!
+//! The named shared memory only carries status, the config revision and the
+//! path of `island-config.json`. The host replaces that file atomically and
+//! bumps the revision; the injected plugin reloads its values while running.
 
+use std::fs;
 use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{Ordering, fence};
+
+use anyhow::{Context, Result};
+use serde_json::{Value, json};
 
 use crate::toolbox_launch::settings::LaunchSettings;
 use crate::win::process::{SharedMapping, foreground_pid};
 
 const SHM_NAME: &str = "4F3E8543-40F7-4808-82DC-21E48A6037A7";
-const SHM_SIZE: usize = 1024;
+const SHM_SIZE: usize = 4096;
+const CONFIG_PATH_CHARS: usize = 260;
+const OFFSET_SLOTS: usize = 45;
+pub const CONFIG_FILE: &str = "island-config.json";
 
-/// What the DLL reports back. `uid` is the account it sees; it is never read.
+/// The first fields of the mapping, used by the page for status.
 #[derive(Clone, Copy, Debug, Default)]
 #[repr(C)]
 struct IslandView {
@@ -22,137 +34,185 @@ struct IslandView {
     uid: u32,
 }
 
-/// The layout UnlockerIsland reads, as Snap.Hutao.Remastered writes it.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy)]
 #[repr(C)]
-pub struct IslandEnvironment {
-    view: IslandView,
+struct FixedU16([u16; CONFIG_PATH_CHARS]);
+
+impl Default for FixedU16 {
+    fn default() -> Self {
+        Self([0; CONFIG_PATH_CHARS])
+    }
+}
+
+/// `contract::SharedHeader` in CitlaliIsland's `src/contract/SharedConfig.h`.
+/// Its size and field offsets are checked by that DLL's `static_assert`s.
+#[derive(Clone, Copy)]
+#[repr(C)]
+struct SharedHeader {
+    bytes: u32,
+    state: u32,
+    last_error: u32,
+    uid: u32,
     is_oversea: i32,
     provide_offsets: i32,
-    enable_set_field_of_view: i32,
-    field_of_view: f32,
-    disable_player_perspective: i32,
-    disable_fog: i32,
-    enable_set_target_frame_rate: i32,
-    target_frame_rate: i32,
-    remove_open_team_progress: i32,
-    hide_quest_banner: i32,
-    disable_event_camera_move: i32,
-    disable_show_damage_text: i32,
-    using_touch_screen: i32,
-    redirect_combine_entry: i32,
-    resin_000106_allowed: i32,
-    resin_000201_allowed: i32,
-    resin_107009_allowed: i32,
-    resin_107012_allowed: i32,
-    resin_220007_allowed: i32,
-    display_paimon: i32,
-    debug_mode: i32,
-    hide_player_info: i32,
-    hide_grass: i32,
-    gamepad_hot_switch_enabled: i32,
-    enable_in_level_clock_page_speed_up: i32,
-    combine_hotkey: i32,
-    weak_map_check: i32,
-    disable_player_dive_mosaic: i32,
-    fast_skip_talk: i32,
-    redirect_catherine: i32,
-    legacy_paimon_menu: i32,
+    config_revision: u32,
+    reserved: u32,
+    config_path: FixedU16,
+    offsets: [u32; OFFSET_SLOTS],
 }
 
-const _: () = assert!(size_of::<IslandEnvironment>() == 140);
-
-fn on(value: bool) -> i32 {
-    i32::from(value)
-}
-
-impl IslandEnvironment {
-    pub fn new(settings: &LaunchSettings, is_oversea: bool) -> Self {
-        let mut env = Self {
-            is_oversea: on(is_oversea),
-            using_touch_screen: on(settings.using_touch_screen),
-            ..Self::default()
-        };
-        env.update(settings, 0);
-        env
-    }
-
-    /// The current settings; `game_pid` of 0 skips the background frame rate,
-    /// as there is no game to compare the window in front with.
-    pub fn update(&mut self, settings: &LaunchSettings, game_pid: u32) {
-        self.enable_set_field_of_view = on(settings.fov_enabled);
-        self.field_of_view = settings.target_fov;
-        self.disable_player_perspective = on(settings.disable_player_perspective);
-        self.disable_player_dive_mosaic = on(settings.disable_player_dive_mosaic);
-        self.disable_fog = on(settings.disable_fog);
-        // The background frame rate applies while another window is in
-        // front, and only with a rate the game takes.
-        let foreground = if game_pid > 0 { foreground_pid() } else { 0 };
-        let background = settings.fps_enabled
-            && settings.background_fps_enabled
-            && (1..=2000).contains(&settings.background_fps)
-            && foreground != 0
-            && foreground != game_pid;
-        self.enable_set_target_frame_rate = on(settings.fps_enabled);
-        self.target_frame_rate = if background {
-            settings.background_fps
-        } else {
-            settings.target_fps
-        };
-        self.remove_open_team_progress = on(settings.remove_open_team_progress);
-        self.hide_quest_banner = on(settings.hide_quest_banner);
-        self.disable_event_camera_move = on(settings.disable_event_camera_move);
-        self.disable_show_damage_text = on(settings.disable_show_damage_text);
-        self.redirect_combine_entry = on(settings.redirect_combine_entry);
-        self.gamepad_hot_switch_enabled = on(settings.gamepad_hot_switch_enabled);
-        self.enable_in_level_clock_page_speed_up = on(settings.enable_in_level_clock_page_speed_up);
-        self.combine_hotkey = settings.combine_menu_hotkey;
-        self.weak_map_check = on(settings.weak_map_check);
-        self.display_paimon = on(settings.display_paimon);
-        self.debug_mode = on(settings.debug_mode);
-        self.hide_player_info = on(settings.hide_player_info);
-        self.hide_grass = on(settings.hide_grass);
-        self.fast_skip_talk = on(settings.fast_skip_talk);
-        self.redirect_catherine = on(settings.redirect_catherine);
-        self.legacy_paimon_menu = on(settings.legacy_paimon_menu);
-        self.resin_000106_allowed = on(settings.resin_original);
-        self.resin_000201_allowed = on(settings.resin_primogem);
-        self.resin_107009_allowed = on(settings.resin_fragile);
-        self.resin_107012_allowed = on(settings.resin_transient);
-        self.resin_220007_allowed = on(settings.resin_condensed);
+impl Default for SharedHeader {
+    fn default() -> Self {
+        Self {
+            bytes: size_of::<Self>() as u32,
+            state: 0,
+            last_error: 0,
+            uid: 0,
+            is_oversea: 0,
+            provide_offsets: 0,
+            config_revision: 0,
+            reserved: 0,
+            config_path: FixedU16::default(),
+            offsets: [0; OFFSET_SLOTS],
+        }
     }
 }
 
-/// The shared memory holding an [`IslandEnvironment`], kept mapped until the
-/// game exits.
+const _: () = assert!(size_of::<SharedHeader>() == 732);
+const _: () = assert!(size_of::<IslandView>() == 16);
+
+fn write_config_path(destination: &mut FixedU16, path: &Path) {
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .take(CONFIG_PATH_CHARS - 1)
+        .collect();
+    destination.0.fill(0);
+    destination.0[..wide.len()].copy_from_slice(&wide);
+}
+
+/// Value names understood by CitlaliIsland 0.1.2's `ConfigFile.cpp`. The
+/// fields keep the toolbox's existing names; only this protocol uses the
+/// plugin's keys. Its `enable_custom_uid_text` and `artifact_lock_hotkey`
+/// features are not shown in Moongazer yet and stay at their defaults.
+pub fn config_values(settings: &LaunchSettings, game_pid: u32) -> Value {
+    let foreground = if game_pid > 0 { foreground_pid() } else { 0 };
+    let background = settings.fps_enabled
+        && settings.background_fps_enabled
+        && (1..=2000).contains(&settings.background_fps)
+        && foreground != 0
+        && foreground != game_pid;
+    json!({
+        "enable_enhancements": settings.island_enabled,
+        "fov_enabled": settings.fov_enabled,
+        "target_fov": settings.target_fov,
+        "disable_player_perspective": settings.disable_player_perspective,
+        "disable_player_dive_mosaic": settings.disable_player_dive_mosaic,
+        "disable_fog": settings.disable_fog,
+        "hide_grass": settings.hide_grass,
+        "disable_show_damage_text": settings.disable_show_damage_text,
+        "disable_event_camera_move": settings.disable_event_camera_move,
+        "fps_enabled": settings.fps_enabled,
+        "target_fps": if background { settings.background_fps } else { settings.target_fps },
+        "background_fps_enabled": settings.background_fps_enabled,
+        "background_fps": settings.background_fps,
+        "remove_open_team_progress": settings.remove_open_team_progress,
+        "hide_quest_banner": settings.hide_quest_banner,
+        "display_paimon": settings.display_paimon,
+        "hide_player_info": settings.hide_player_info,
+        "fast_skip_talk": settings.fast_skip_talk,
+        "enable_in_level_clock_page_speed_up": settings.enable_in_level_clock_page_speed_up,
+        "gamepad_hot_switch_enabled": settings.gamepad_hot_switch_enabled,
+        "redirect_combine_entry": settings.redirect_combine_entry,
+        "combine_menu_hotkey": settings.combine_menu_hotkey,
+        "artifact_lock_hotkey": 0,
+        "redirect_catherine": settings.redirect_catherine,
+        "weak_map_check": settings.weak_map_check,
+        "legacy_paimon_menu": settings.legacy_paimon_menu,
+        "debug_mode": settings.debug_mode,
+        "resin_original": settings.resin_original,
+        "resin_primogem": settings.resin_primogem,
+        "resin_fragile": settings.resin_fragile,
+        "resin_transient": settings.resin_transient,
+        "resin_condensed": settings.resin_condensed,
+        "using_touch_screen": settings.using_touch_screen,
+        "enable_custom_uid_text": false,
+        "custom_uid_text": "",
+        "autopickup_enabled": settings.autopickup_enabled,
+        "autopickup_star1": settings.autopickup_star1,
+        "autopickup_star2": settings.autopickup_star2,
+        "autopickup_star3": settings.autopickup_star3,
+        "autopickup_star4": settings.autopickup_star4,
+        "autopickup_artifact": settings.autopickup_artifact,
+        "autopickup_collectible": settings.autopickup_collectible,
+        "autopickup_preset": settings.autopickup_preset.clamp(1, 3),
+        "autopickup_blacklist1": settings.autopickup_blacklist1,
+        "autopickup_blacklist2": settings.autopickup_blacklist2,
+        "autopickup_blacklist3": settings.autopickup_blacklist3,
+    })
+}
+
+/// The shared control block and the JSON file it points at, kept until the
+/// game exits. `sync` only writes when the values differ.
 pub struct IslandShared {
     mapping: SharedMapping,
+    config_path: PathBuf,
+    written: Option<String>,
 }
 
+// The mapping is a process-wide handle used only by IslandShared's owner.
+unsafe impl Send for IslandShared {}
+
 impl IslandShared {
-    pub fn create(settings: &LaunchSettings, is_oversea: bool) -> io::Result<Self> {
-        let env = IslandEnvironment::new(settings, is_oversea);
-        let mapping = SharedMapping::create(SHM_NAME, SHM_SIZE)?;
-        mapping.write(&env);
-        Ok(Self { mapping })
+    pub fn create(config_path: &Path, initial_values: &Value, is_oversea: bool) -> Result<Self> {
+        let mapping = SharedMapping::create(SHM_NAME, SHM_SIZE)
+            .context("creating CitlaliIsland's shared memory")?;
+        let mut shared = Self {
+            mapping,
+            config_path: config_path.to_path_buf(),
+            written: None,
+        };
+        let mut header = SharedHeader::default();
+        header.is_oversea = i32::from(is_oversea);
+        write_config_path(&mut header.config_path, config_path);
+        // SAFETY: the mapping is 4096 writable bytes and SharedHeader is 732.
+        unsafe { shared.mapping.as_mut::<SharedHeader>().write(header) };
+        shared.sync(initial_values)?;
+        Ok(shared)
     }
 
-    /// Writes `env`, updated to the settings as they are now, and tells the
-    /// DLL's state.
-    pub fn update(
-        &self,
-        env: &mut IslandEnvironment,
-        settings: &LaunchSettings,
-        game_pid: u32,
-    ) -> u32 {
-        env.update(settings, game_pid);
-        self.mapping.write(env);
-        self.state()
+    /// Replaces the config atomically and bumps the revision, or does nothing
+    /// when the values are unchanged. Called while the game is running too.
+    pub fn sync(&mut self, values: &Value) -> Result<()> {
+        let text = serde_json::to_string_pretty(&json!({ "values": values }))?;
+        if self.written.as_deref() == Some(text.as_str()) {
+            return Ok(());
+        }
+        if let Some(parent) = self.config_path.parent() {
+            fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
+        }
+        let temporary = self.config_path.with_extension("json.tmp");
+        fs::write(&temporary, &text).with_context(|| format!("writing {}", temporary.display()))?;
+        if self.config_path.exists() {
+            fs::remove_file(&self.config_path)
+                .with_context(|| format!("replacing {}", self.config_path.display()))?;
+        }
+        fs::rename(&temporary, &self.config_path)
+            .with_context(|| format!("installing {}", self.config_path.display()))?;
+        fence(Ordering::Release);
+        // SAFETY: the mapping is owned by this object and at least SharedHeader.
+        unsafe {
+            let header = &mut *self.mapping.as_mut::<SharedHeader>();
+            header.config_revision = header.config_revision.wrapping_add(1).max(1);
+        }
+        self.written = Some(text);
+        Ok(())
     }
 
-    /// The DLL's state: 0 and 3 mean it did not initialize.
-    fn state(&self) -> u32 {
-        self.mapping.read::<IslandView>().state
+    /// The plugin's load state; 0 and 3 mean it did not initialize.
+    pub fn state(&self) -> u32 {
+        // SAFETY: the mapping remains valid and SharedHeader begins with the view.
+        unsafe { (*self.mapping.as_ref::<IslandView>()).state }
     }
 }
 
@@ -161,25 +221,53 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_environment_has_the_dll_layout_and_the_settings_values() {
-        let mut settings = LaunchSettings {
+    fn the_control_block_matches_the_plugins_layout() {
+        assert_eq!(size_of::<SharedHeader>(), 732);
+        let path = std::env::temp_dir().join("moongazer-island-config-test.json");
+        let values = config_values(&LaunchSettings::default(), 0);
+        let shared = IslandShared::create(&path, &values, true).unwrap();
+        let header = unsafe { *shared.mapping.as_ref::<SharedHeader>() };
+        assert_eq!(header.bytes, 732);
+        assert_eq!(header.is_oversea, 1);
+        assert_eq!(header.provide_offsets, 0);
+        assert_eq!(header.config_revision, 1);
+        let end = header
+            .config_path
+            .0
+            .iter()
+            .position(|unit| *unit == 0)
+            .unwrap();
+        assert_eq!(
+            String::from_utf16(&header.config_path.0[..end]).unwrap(),
+            path.to_string_lossy()
+        );
+        let text = fs::read_to_string(&path).unwrap();
+        let parsed: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(parsed["values"]["autopickup_enabled"], false);
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn values_follow_the_toolbox_settings_and_background_rate() {
+        let settings = LaunchSettings {
             island_enabled: true,
             target_fov: 60.0,
             target_fps: 120,
             background_fps_enabled: true,
             background_fps: 15,
+            disable_fog: true,
+            autopickup_enabled: true,
+            autopickup_preset: 2,
+            autopickup_blacklist2: "item a item b".to_owned(),
             ..LaunchSettings::default()
         };
-        let env = IslandEnvironment::new(&settings, false);
-        assert_eq!(env.is_oversea, 0);
-        assert_eq!(env.enable_set_field_of_view, 1);
-        assert_eq!(env.field_of_view, 60.0);
-        assert_eq!(env.enable_set_target_frame_rate, 1);
-        // Without a game pid the background rate is never chosen.
-        assert_eq!(env.target_frame_rate, 120);
-        assert_eq!(env.resin_000106_allowed, 1);
-        settings.resin_condensed = false;
-        let env = IslandEnvironment::new(&settings, true);
-        assert_eq!((env.is_oversea, env.resin_220007_allowed), (1, 0));
+        let values = config_values(&settings, 0);
+        assert_eq!(values["enable_enhancements"], true);
+        assert_eq!(values["target_fov"], 60.0);
+        assert_eq!(values["target_fps"], 120);
+        assert_eq!(values["disable_fog"], true);
+        assert_eq!(values["autopickup_enabled"], true);
+        assert_eq!(values["autopickup_preset"], 2);
+        assert_eq!(values["autopickup_blacklist2"], "item a item b");
     }
 }
