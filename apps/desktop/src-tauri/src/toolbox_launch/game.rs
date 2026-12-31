@@ -510,9 +510,11 @@ mod tests {
     #[test]
     fn writes_the_display_cd_config_from_the_settings() {
         let root = temp_root("plugins");
-        let mut settings = LaunchSettings::default();
-        settings.skill_cd_enabled = true;
-        settings.skill_cd_burst = false;
+        let settings = LaunchSettings {
+            skill_cd_enabled: true,
+            skill_cd_burst: false,
+            ..LaunchSettings::default()
+        };
         write_display_cd_config(&root, &settings).unwrap();
         let text = std::fs::read_to_string(root.join(CONFIG_FILE)).unwrap();
         assert!(text.contains("File = DisplayCD.dll"));

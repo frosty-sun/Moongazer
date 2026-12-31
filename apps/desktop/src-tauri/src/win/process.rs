@@ -174,19 +174,26 @@ impl SharedMapping {
         self.view as *mut u8
     }
 
-    /// The mapped memory as a shared structure the owner can update in place.
-    ///
-    /// The view stays mapped for as long as this mapping; callers keep it on
-    /// one thread and synchronise with the reader before releasing it.
-    pub fn as_mut<T>(&mut self) -> *mut T {
+    /// Replaces the first bytes of the mapping with a copy of `value`.
+    pub fn write<T: Copy>(&self, value: &T) {
         debug_assert!(size_of::<T>() <= self.len);
-        self.ptr().cast::<T>()
+        // SAFETY: the view holds `self.len` writable bytes and a T fits.
+        unsafe { std::ptr::copy_nonoverlapping(value as *const T, self.ptr().cast::<T>(), 1) }
     }
 
-    /// The mapped memory as a shared structure, for reading status fields.
-    pub fn as_ref<T>(&self) -> *const T {
+    /// A copy of the first bytes of the mapping, as a `T`.
+    pub fn read<T: Copy>(&self) -> T {
         debug_assert!(size_of::<T>() <= self.len);
-        self.ptr().cast::<T>()
+        // SAFETY: the view holds `self.len` readable bytes and a T fits.
+        unsafe { self.ptr().cast::<T>().read() }
+    }
+
+    /// Updates a structure in place, for fields the other process reads.
+    pub fn update<T>(&mut self, change: impl FnOnce(&mut T)) {
+        debug_assert!(size_of::<T>() <= self.len);
+        // SAFETY: the mapping is writable and lives as long as this object;
+        // the closure only changes the prefix its caller owns.
+        unsafe { change(&mut *self.ptr().cast::<T>()) }
     }
 }
 

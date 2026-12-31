@@ -8,7 +8,6 @@
 //! bumps the revision; the injected plugin reloads its values while running.
 
 use std::fs;
-use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{Ordering, fence};
@@ -214,9 +213,6 @@ pub struct IslandShared {
     written: Option<String>,
 }
 
-// The mapping is a process-wide handle used only by IslandShared's owner.
-unsafe impl Send for IslandShared {}
-
 impl IslandShared {
     pub fn create(config_path: &Path, initial_values: &Value, is_oversea: bool) -> Result<Self> {
         let mapping = SharedMapping::create(SHM_NAME, SHM_SIZE)
@@ -226,11 +222,12 @@ impl IslandShared {
             config_path: config_path.to_path_buf(),
             written: None,
         };
-        let mut header = SharedHeader::default();
-        header.is_oversea = i32::from(is_oversea);
+        let mut header = SharedHeader {
+            is_oversea: i32::from(is_oversea),
+            ..SharedHeader::default()
+        };
         write_config_path(&mut header.config_path, config_path);
-        // SAFETY: the mapping is 4096 writable bytes and SharedHeader is 732.
-        unsafe { shared.mapping.as_mut::<SharedHeader>().write(header) };
+        shared.mapping.write(&header);
         shared.sync(initial_values)?;
         Ok(shared)
     }
@@ -255,18 +252,16 @@ impl IslandShared {
             .with_context(|| format!("installing {}", self.config_path.display()))?;
         fence(Ordering::Release);
         // SAFETY: the mapping is owned by this object and at least SharedHeader.
-        unsafe {
-            let header = &mut *self.mapping.as_mut::<SharedHeader>();
+        self.mapping.update::<SharedHeader>(|header| {
             header.config_revision = header.config_revision.wrapping_add(1).max(1);
-        }
+        });
         self.written = Some(text);
         Ok(())
     }
 
     /// The plugin's load state; 0 and 3 mean it did not initialize.
     pub fn state(&self) -> u32 {
-        // SAFETY: the mapping remains valid and SharedHeader begins with the view.
-        unsafe { (*self.mapping.as_ref::<IslandView>()).state }
+        self.mapping.read::<IslandView>().state
     }
 }
 
@@ -280,7 +275,7 @@ mod tests {
         let path = std::env::temp_dir().join("moongazer-island-config-test.json");
         let values = config_values(&LaunchSettings::default(), 0);
         let shared = IslandShared::create(&path, &values, true).unwrap();
-        let header = unsafe { *shared.mapping.as_ref::<SharedHeader>() };
+        let header = shared.mapping.read::<SharedHeader>();
         assert_eq!(header.bytes, 732);
         assert_eq!(header.is_oversea, 1);
         assert_eq!(header.provide_offsets, 0);

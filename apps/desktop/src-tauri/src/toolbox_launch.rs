@@ -157,11 +157,6 @@ pub enum Error {
     NotLaunched,
     /// A file the launch needs was not brought in; which one.
     Content(String),
-    /// The installed game's version has no Island DLL; the ones there are listed.
-    IslandUnsupported {
-        installed: String,
-        available: Vec<String>,
-    },
     /// The BBS account could not sign the game in.
     Account(String),
     /// Something this version does not do; what.
