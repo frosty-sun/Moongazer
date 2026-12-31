@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{Ordering, fence};
 
 use anyhow::{Context, Result};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::toolbox_launch::settings::LaunchSettings;
 use crate::win::process::{SharedMapping, foreground_pid};
@@ -103,54 +103,107 @@ pub fn config_values(settings: &LaunchSettings, game_pid: u32) -> Value {
         && (1..=2000).contains(&settings.background_fps)
         && foreground != 0
         && foreground != game_pid;
-    json!({
-        "enable_enhancements": settings.island_enabled,
-        "fov_enabled": settings.fov_enabled,
-        "target_fov": settings.target_fov,
-        "disable_player_perspective": settings.disable_player_perspective,
-        "disable_player_dive_mosaic": settings.disable_player_dive_mosaic,
-        "disable_fog": settings.disable_fog,
-        "hide_grass": settings.hide_grass,
-        "disable_show_damage_text": settings.disable_show_damage_text,
-        "disable_event_camera_move": settings.disable_event_camera_move,
-        "fps_enabled": settings.fps_enabled,
-        "target_fps": if background { settings.background_fps } else { settings.target_fps },
-        "background_fps_enabled": settings.background_fps_enabled,
-        "background_fps": settings.background_fps,
-        "remove_open_team_progress": settings.remove_open_team_progress,
-        "hide_quest_banner": settings.hide_quest_banner,
-        "display_paimon": settings.display_paimon,
-        "hide_player_info": settings.hide_player_info,
-        "fast_skip_talk": settings.fast_skip_talk,
-        "enable_in_level_clock_page_speed_up": settings.enable_in_level_clock_page_speed_up,
-        "gamepad_hot_switch_enabled": settings.gamepad_hot_switch_enabled,
-        "redirect_combine_entry": settings.redirect_combine_entry,
-        "combine_menu_hotkey": settings.combine_menu_hotkey,
-        "artifact_lock_hotkey": 0,
-        "redirect_catherine": settings.redirect_catherine,
-        "weak_map_check": settings.weak_map_check,
-        "legacy_paimon_menu": settings.legacy_paimon_menu,
-        "debug_mode": settings.debug_mode,
-        "resin_original": settings.resin_original,
-        "resin_primogem": settings.resin_primogem,
-        "resin_fragile": settings.resin_fragile,
-        "resin_transient": settings.resin_transient,
-        "resin_condensed": settings.resin_condensed,
-        "using_touch_screen": settings.using_touch_screen,
-        "enable_custom_uid_text": false,
-        "custom_uid_text": "",
-        "autopickup_enabled": settings.autopickup_enabled,
-        "autopickup_star1": settings.autopickup_star1,
-        "autopickup_star2": settings.autopickup_star2,
-        "autopickup_star3": settings.autopickup_star3,
-        "autopickup_star4": settings.autopickup_star4,
-        "autopickup_artifact": settings.autopickup_artifact,
-        "autopickup_collectible": settings.autopickup_collectible,
-        "autopickup_preset": settings.autopickup_preset.clamp(1, 3),
-        "autopickup_blacklist1": settings.autopickup_blacklist1,
-        "autopickup_blacklist2": settings.autopickup_blacklist2,
-        "autopickup_blacklist3": settings.autopickup_blacklist3,
-    })
+    let mut values = serde_json::Map::new();
+    let mut put = |key: &str, value: Value| {
+        values.insert(key.to_owned(), value);
+    };
+    put("enable_enhancements", settings.island_enabled.into());
+    put("fov_enabled", settings.fov_enabled.into());
+    put("target_fov", settings.target_fov.into());
+    put(
+        "disable_player_perspective",
+        settings.disable_player_perspective.into(),
+    );
+    put(
+        "disable_player_dive_mosaic",
+        settings.disable_player_dive_mosaic.into(),
+    );
+    put("disable_fog", settings.disable_fog.into());
+    put("hide_grass", settings.hide_grass.into());
+    put(
+        "disable_show_damage_text",
+        settings.disable_show_damage_text.into(),
+    );
+    put(
+        "disable_event_camera_move",
+        settings.disable_event_camera_move.into(),
+    );
+    put("fps_enabled", settings.fps_enabled.into());
+    put(
+        "target_fps",
+        (if background {
+            settings.background_fps
+        } else {
+            settings.target_fps
+        })
+        .into(),
+    );
+    put(
+        "background_fps_enabled",
+        settings.background_fps_enabled.into(),
+    );
+    put("background_fps", settings.background_fps.into());
+    put(
+        "remove_open_team_progress",
+        settings.remove_open_team_progress.into(),
+    );
+    put("hide_quest_banner", settings.hide_quest_banner.into());
+    put("display_paimon", settings.display_paimon.into());
+    put("hide_player_info", settings.hide_player_info.into());
+    put("fast_skip_talk", settings.fast_skip_talk.into());
+    put(
+        "enable_in_level_clock_page_speed_up",
+        settings.enable_in_level_clock_page_speed_up.into(),
+    );
+    put(
+        "gamepad_hot_switch_enabled",
+        settings.gamepad_hot_switch_enabled.into(),
+    );
+    put(
+        "redirect_combine_entry",
+        settings.redirect_combine_entry.into(),
+    );
+    put("combine_menu_hotkey", settings.combine_menu_hotkey.into());
+    put("artifact_lock_hotkey", 0.into());
+    put("redirect_catherine", settings.redirect_catherine.into());
+    put("weak_map_check", settings.weak_map_check.into());
+    put("legacy_paimon_menu", settings.legacy_paimon_menu.into());
+    put("debug_mode", settings.debug_mode.into());
+    put("resin_original", settings.resin_original.into());
+    put("resin_primogem", settings.resin_primogem.into());
+    put("resin_fragile", settings.resin_fragile.into());
+    put("resin_transient", settings.resin_transient.into());
+    put("resin_condensed", settings.resin_condensed.into());
+    put("using_touch_screen", settings.using_touch_screen.into());
+    put("enable_custom_uid_text", false.into());
+    put("custom_uid_text", "".into());
+    put("autopickup_enabled", settings.autopickup_enabled.into());
+    put("autopickup_star1", settings.autopickup_star1.into());
+    put("autopickup_star2", settings.autopickup_star2.into());
+    put("autopickup_star3", settings.autopickup_star3.into());
+    put("autopickup_star4", settings.autopickup_star4.into());
+    put("autopickup_artifact", settings.autopickup_artifact.into());
+    put(
+        "autopickup_collectible",
+        settings.autopickup_collectible.into(),
+    );
+    put(
+        "autopickup_preset",
+        settings.autopickup_preset.clamp(1, 3).into(),
+    );
+    put(
+        "autopickup_blacklist1",
+        settings.autopickup_blacklist1.as_str().into(),
+    );
+    put(
+        "autopickup_blacklist2",
+        settings.autopickup_blacklist2.as_str().into(),
+    );
+    put(
+        "autopickup_blacklist3",
+        settings.autopickup_blacklist3.as_str().into(),
+    );
+    Value::Object(values)
 }
 
 /// The shared control block and the JSON file it points at, kept until the
@@ -185,7 +238,7 @@ impl IslandShared {
     /// Replaces the config atomically and bumps the revision, or does nothing
     /// when the values are unchanged. Called while the game is running too.
     pub fn sync(&mut self, values: &Value) -> Result<()> {
-        let text = serde_json::to_string_pretty(&json!({ "values": values }))?;
+        let text = serde_json::to_string_pretty(&serde_json::json!({ "values": values }))?;
         if self.written.as_deref() == Some(text.as_str()) {
             return Ok(());
         }

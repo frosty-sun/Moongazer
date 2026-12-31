@@ -1044,7 +1044,7 @@ fn hoyolab_account(n: i64) -> HoyolabAccount {
 #[test]
 fn a_v11_database_upgrades_empty_or_with_a_setting() {
     for setting in [false, true] {
-        let dir = TempDir::new(&format!("v11-{setting}"));
+        let dir = TempDir::new(&format!("v11-toolbox-{setting}"));
         let path = dir.0.join("moongazer.db");
         let conn = old_database(&path, 11);
         if setting {
