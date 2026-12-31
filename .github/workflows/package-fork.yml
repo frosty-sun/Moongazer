@@ -45,18 +45,27 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Read workspace version
+        id: version
+        shell: pwsh
+        run: |
+          $line = Select-String -LiteralPath Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $version = $line.Matches[0].Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
       - name: Build and package, unsigned
         run: cargo xtask dist --no-sign
       - name: Record SHA-256 checksums for the uploaded files
         shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $dir = Join-Path $env:CARGO_TARGET_DIR "dist/v0.8.4"
+          $dir = Join-Path $env:CARGO_TARGET_DIR "dist/v$env:PACKAGE_VERSION"
           Get-ChildItem -LiteralPath $dir -File | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $($_.Path | Split-Path -Leaf)" } |
             Tee-Object -FilePath "$dir/SHA256SUMS.fork.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Moongazer-toolbox-windows-x64
-          path: ${{ env.CARGO_TARGET_DIR }}/dist/v0.8.4/
+          path: ${{ env.CARGO_TARGET_DIR }}/dist/v${{ steps.version.outputs.version }}/
           if-no-files-found: error
           retention-days: 14
