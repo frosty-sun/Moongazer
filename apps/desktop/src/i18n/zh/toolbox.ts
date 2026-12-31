@@ -152,6 +152,12 @@ export const toolbox = {
       legacyMenu: "旧版派蒙菜单",
       resin: "副本奖励",
     },
+    hotkeyUi: {
+      unset: "未设置",
+      recording: "请按键…（Esc 取消）",
+      hint: "点击后按下一个按键即可设置。仅支持单个按键，不支持 Ctrl/Alt 等组合键；按 Esc 或移开焦点取消。",
+      clear: "清除快捷键",
+    },
     resin: {
       original: "使用原粹树脂领取奖励",
       primogem: "使用原石领取奖励",

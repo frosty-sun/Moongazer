@@ -7,6 +7,7 @@ import { DEFAULT_LAUNCH_SETTINGS } from "@/lib/backend/toolbox"
 import { phaseLabel, todaysReward } from "./AccountCard"
 import { blacklistItems } from "./EnhanceTabs"
 import { errorText } from "./errors"
+import { virtualKeyFromEvent, virtualKeyName } from "./HotkeyInput"
 import { enhancements } from "./LaunchHero"
 
 const t = text.toolbox
@@ -58,6 +59,20 @@ it("shows one block per material using every separator the plugin accepts", () =
     "zeta",
   ])
   expect(blacklistItems("  \n,;| ")).toEqual([])
+})
+
+it("records the Windows virtual-key code the game plugin compares with WM_KEYDOWN", () => {
+  expect(virtualKeyFromEvent({ key: "k", code: "KeyK" })).toBe(0x4b)
+  expect(virtualKeyFromEvent({ key: "@", code: "Digit2" })).toBe(0x32)
+  expect(virtualKeyFromEvent({ key: "F9", code: "F9" })).toBe(0x78)
+  expect(virtualKeyFromEvent({ key: "+", code: "NumpadAdd" })).toBe(0x6b)
+  expect(virtualKeyFromEvent({ key: "7", code: "Numpad7" })).toBe(0x67)
+  expect(virtualKeyFromEvent({ key: "Control", code: "ControlLeft" })).toBeNull()
+  expect(virtualKeyFromEvent({ key: "Shift", code: "ShiftLeft" })).toBeNull()
+  expect(virtualKeyName(0, "unset")).toBe("unset")
+  expect(virtualKeyName(0x4b, "unset")).toBe("K")
+  expect(virtualKeyName(0x78, "unset")).toBe("F9")
+  expect(virtualKeyName(0x6b, "unset")).toBe("Num +")
 })
 
 it("says what the sign-in code is waiting for, by its phase", () => {

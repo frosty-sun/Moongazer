@@ -155,6 +155,12 @@ export const toolbox = {
       legacyMenu: "Legacy Paimon menu",
       resin: "Resin alerts",
     },
+    hotkeyUi: {
+      unset: "Not set",
+      recording: "Press a key… (Esc cancels)",
+      hint: "Click, then press one key to set it. Single keys only; Ctrl/Alt combinations are not supported. Esc or leaving the control cancels.",
+      clear: "Clear shortcut",
+    },
     resin: {
       original: "Original Resin",
       primogem: "Primogem refill",

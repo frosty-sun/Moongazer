@@ -9,6 +9,7 @@ import { text } from "@/i18n"
 import type { BoolKey } from "@/lib/backend/toolbox"
 import { NumberInput, SettingList, Toggle } from "./fields"
 import { Cell, Group, ToggleGrid } from "./groups"
+import { HotkeyInput } from "./HotkeyInput"
 import { type Editor, Rows, ToggleSwitch } from "./SettingsCard"
 
 const t = text.toolbox
@@ -166,13 +167,14 @@ export function IslandTab({ draft, set, patch }: Editor) {
           unit="fps"
           onCommit={backgroundFps => set({ backgroundFps })}
         />
-        <Cell title={s.switches.hotkey}>
-          <NumberInput
+        <Cell title={s.switches.hotkey} hint={s.hotkeyUi.hint}>
+          <HotkeyInput
             value={settings.combineMenuHotkey}
             label={s.switches.hotkey}
-            min={0}
-            max={255}
-            onCommit={combineMenuHotkey => set({ combineMenuHotkey })}
+            unsetLabel={s.hotkeyUi.unset}
+            recordingLabel={s.hotkeyUi.recording}
+            clearLabel={s.hotkeyUi.clear}
+            onChange={combineMenuHotkey => set({ combineMenuHotkey })}
           />
         </Cell>
       </Group>

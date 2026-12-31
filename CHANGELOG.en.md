@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The redundant explanatory line under "Sign the game in with this account" has been removed.
 - Merged the latest upstream Moongazer v0.9.0 features and fixes.
 - Enhancements and autopickup now use CitlaliIsland 0.1.2 built-in implementation: settings are sent and hot-reloaded through the shared-memory revision and `island-config.json`; the old UnlockerIsland and separate Autopickup.dll are no longer embedded.
+- The crafting bench shortcut is recorded by clicking the control and pressing a key; its Windows virtual-key code is sent to CitlaliIsland. It can be cleared, Esc cancels recording, and no numeric entry is needed.
 
 ### Fixed
 
