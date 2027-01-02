@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 pub const HELPER_EXE: &str = "Snap.Hutao.Remastered.FullTrust.exe";
-pub const ISLAND_VERSION: &str = "0.1.2";
-pub const ISLAND_DLL: &str = "CitlaliIsland_0.1.2.dll";
+pub const ISLAND_VERSION: &str = "0.1.3";
+pub const ISLAND_DLL: &str = "CitlaliIsland_0.1.3.dll";
 pub const DISPLAY_CD_DLL: &str = "DisplayCD.dll";
 /// CitlaliIsland and DisplayCD expect their config beside their DLL.
 const REPOSITORY: &str = "Repository\\Snap.ContentDelivery";
@@ -26,7 +26,7 @@ const BUNDLED_FILES: &[(&str, &[u8])] = &[
     ),
     (
         ISLAND_DLL,
-        include_bytes!("../../resources/toolbox/CitlaliIsland_0.1.2.dll"),
+        include_bytes!("../../resources/toolbox/CitlaliIsland_0.1.3.dll"),
     ),
     (
         "DisplayCD\\DisplayCD.dll",
@@ -136,7 +136,7 @@ mod tests {
             content
                 .island()
                 .unwrap()
-                .ends_with("CitlaliIsland_0.1.2.dll")
+                .ends_with("CitlaliIsland_0.1.3.dll")
         );
         assert!(
             content

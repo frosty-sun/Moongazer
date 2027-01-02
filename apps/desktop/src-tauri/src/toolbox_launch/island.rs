@@ -91,7 +91,7 @@ fn write_config_path(destination: &mut FixedU16, path: &Path) {
     destination.0[..wide.len()].copy_from_slice(&wide);
 }
 
-/// Value names understood by CitlaliIsland 0.1.2's `ConfigFile.cpp`. The
+/// Value names understood by CitlaliIsland 0.1.3's `ConfigFile.cpp`. The
 /// fields keep the toolbox's existing names; only this protocol uses the
 /// plugin's keys. Its `enable_custom_uid_text` and `artifact_lock_hotkey`
 /// features are not shown in Moongazer yet and stay at their defaults.

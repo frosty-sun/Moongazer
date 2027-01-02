@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The signed-in account shares the launch card, with its title, logout and switch actions above an account-and-role column and a sign-in column.
 - The redundant explanatory line under "Sign the game in with this account" has been removed.
 - Merged the latest upstream Moongazer v0.9.0 features and fixes.
-- Enhancements and autopickup now use CitlaliIsland 0.1.2 built-in implementation: settings are sent and hot-reloaded through the shared-memory revision and `island-config.json`; the old UnlockerIsland and separate Autopickup.dll are no longer embedded.
+- Enhancements and autopickup now use CitlaliIsland 0.1.3 built-in implementation: settings are sent and hot-reloaded through the shared-memory revision and `island-config.json`; the old UnlockerIsland and separate Autopickup.dll are no longer embedded.
+- Fixed "Remove underwater mosaic": the Game 7.3 DiveMosaic function calls DisplayEffect eight times. The fork-built CitlaliIsland 0.1.3 patches the sixth (underwater mosaic) call instead of the unrelated last (eighth) call. If the call is absent it no longer patches anything by guess, and disabling the switch still restores the original instructions.
 - The crafting bench shortcut is recorded by clicking the control and pressing a key; its Windows virtual-key code is sent to CitlaliIsland. It can be cleared, Esc cancels recording, and no numeric entry is needed.
 - The BetterGI path placeholder now says that it can be left empty to start through `bettergi://start`.
 - "Sign in when Moongazer opens" is now "Automatic sign-in": when on, it runs again at the local day rollover, refreshing first and calling the sign-in API only when the new day is unchecked; turning it on or signing in also checks today immediately.

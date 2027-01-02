@@ -50,12 +50,13 @@ const ASSET_DIRS: &[&str] = &[
 ];
 /// Runtime components embedded in the executable for the toolbox launch
 /// screen. FullTrust is the unmodified Snap.Hutao.Remastered helper,
-/// CitlaliIsland is the official v0.1.2 release DLL (which now includes the
-/// built-in autopickup module), and DisplayCD is the unmodified plugin.
+/// CitlaliIsland is our v0.1.3 build of the public source (which includes the
+/// built-in autopickup module and the dive-mosaic call-site fix), and DisplayCD
+/// is the unmodified plugin.
 /// Their notices and DisplayCD's AGPL text sit beside them.
 const BUNDLED_TOOLS: &[&str] = &[
     "apps/desktop/src-tauri/resources/toolbox/Snap.Hutao.Remastered.FullTrust.exe",
-    "apps/desktop/src-tauri/resources/toolbox/CitlaliIsland_0.1.2.dll",
+    "apps/desktop/src-tauri/resources/toolbox/CitlaliIsland_0.1.3.dll",
     "apps/desktop/src-tauri/resources/toolbox/DisplayCD.dll",
 ];
 /// Where CJK text may appear: the Chinese README (and the English one, for the
